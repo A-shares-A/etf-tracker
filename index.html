@@ -2173,7 +2173,9 @@
         .global-market thead th { color: #475569; background: #f3f6fb; font-weight: 650; }
         .global-market th:first-child, .global-market td:first-child { text-align: left; }
         .global-market td:nth-child(2) { color: #152740; font-weight: 700; }
+        #etf-holding-table-wrap .global-rise,
         .global-market .global-rise { color: #b4232a; font-weight: 700; }
+        #etf-holding-table-wrap .global-fall,
         .global-market .global-fall { color: #08734e; font-weight: 700; }
         .global-market .global-contract {
             border: 0;
@@ -2193,6 +2195,20 @@
         .global-market-source a { color: #244c92; text-decoration: underline; }
         .global-trend-head { margin-top: 11px; }
         .global-trend-head h5 { font-size: 12px; }
+        .market-session-badge {
+            display: inline-block; padding: 2px 7px; border-radius: 100px; font-size: 11px; font-weight: 700;
+            line-height: 1.5; background: #eaeff4; color: #475569; white-space: nowrap;
+        }
+        .market-session-badge[data-state="open"] { color: #075f43; background: #e4f5eb; }
+        .market-session-badge[data-state="paused"] { color: #88450e; background: #fdf0dc; }
+        .market-trend-trigger {
+            appearance: none; background: transparent; border: 0; padding: 0; cursor: pointer; color: inherit;
+            font: inherit; font-weight: 650; text-align: inherit; text-decoration: underline dotted; text-underline-offset: 3px;
+        }
+        .market-trend-trigger:hover, .market-trend-trigger:focus-visible { color: #2356a3; }
+        #etf-trend-modal { z-index: 11000; }
+        #etf-trend-modal [hidden] { display: none !important; }
+        #etf-trend-modal .global-trend-tools { margin-bottom: 8px; }
         .global-trend-canvas { position: relative; height: 210px; margin-top: 4px; }
         .global-trend-canvas canvas { cursor: grab; touch-action: pan-y; }
         .global-trend-canvas canvas.trend-panning { cursor: grabbing; }
@@ -2256,6 +2272,55 @@
         }
         @media (max-width: 520px) {
             .global-trend-range { grid-template-columns: 1fr; }
+        }
+    </style>
+    <style>
+        #etf-trend-modal.etf-detail-mode .modal-box { max-width: 980px !important; max-height: 92vh; overflow: auto; }
+        #etf-trend-modal.etf-detail-mode #etf-trend-title { padding-right: 28px; }
+        #etf-trend-modal [data-simple-quote][hidden] { display: none !important; }
+        #etf-quote-detail { color: #172a42; font-variant-numeric: tabular-nums; }
+        #etf-quote-detail .global-rise { color: #b4232a; }
+        #etf-quote-detail .global-fall { color: #08734e; }
+        .etf-quote-summary { display: grid; grid-template-columns: minmax(128px, .7fr) minmax(0, 3fr); gap: 12px; }
+        .etf-detail-hero, .etf-detail-grid, .etf-detail-order, .etf-detail-charts {
+            min-width: 0; border: 1px solid #dbe4ef; border-radius: 10px; padding: 12px; background: #fff;
+        }
+        .etf-detail-hero { background: #f3f7fc; display: grid; align-content: center; gap: 2px; }
+        #etf-detail-price { font-size: clamp(28px, 5vw, 47px); line-height: 1.12; font-weight: 750; }
+        #etf-detail-move { font-size: 14px; font-weight: 700; }
+        #etf-detail-time, .etf-detail-caption { font-size: 11px; color: #52677e; }
+        .etf-detail-grid, .etf-detail-fund { display: grid; gap: 9px 12px; margin: 0; }
+        .etf-detail-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .etf-detail-fund { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0; padding: 10px 12px; background: #f5f8fc; border-radius: 8px; }
+        .etf-detail-grid dt, .etf-detail-fund dt { font-size: 11px; color: #52677e; }
+        .etf-detail-grid dd, .etf-detail-fund dd { font-size: 13px; font-weight: 700; margin: 2px 0 0; overflow-wrap: anywhere; }
+        .etf-detail-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 10px 0; }
+        .etf-detail-periods { display: flex; flex-wrap: wrap; gap: 4px; }
+        .etf-detail-periods button { background: #edf2fa; color: #28496f; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+        .etf-detail-periods button[aria-pressed="true"] { background: #214a75; color: #fff; }
+        .etf-detail-layout { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(175px, 1fr); gap: 12px; }
+        .etf-detail-chart-main { position: relative; height: clamp(210px, 38vh, 350px); }
+        .etf-detail-chart-volume { position: relative; height: 95px; }
+        .etf-detail-volume-label { margin: 8px 0 2px; }
+        .etf-detail-order h4 { margin: 0 0 5px; font-size: 13px; }
+        .etf-detail-order table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12px; }
+        .etf-detail-order th, .etf-detail-order td { border-bottom: 1px solid #edf1f7; padding: 3px 2px; text-align: right; }
+        .etf-detail-order th:first-child, .etf-detail-order td:first-child { text-align: left; }
+        .etf-detail-order th { font-weight: 500; color: #52677e; }
+        @media (max-width: 680px) {
+            #etf-trend-modal.etf-detail-mode .modal-box { padding: 18px 14px; }
+            .etf-quote-summary { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+            .etf-detail-hero { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 9px; padding: 8px 10px; }
+            .etf-detail-hero .etf-detail-caption, #etf-detail-time { grid-column: 1 / -1; }
+            .etf-detail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .etf-detail-fund { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .etf-detail-layout { grid-template-columns: minmax(0, 1fr); }
+            .etf-detail-chart-main { height: clamp(200px, 29vh, 270px); }
+            .etf-detail-order { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
+            .etf-detail-order h4:nth-of-type(1) { grid-row: 1; grid-column: 1; }
+            .etf-detail-order h4:nth-of-type(2) { grid-row: 1; grid-column: 2; }
+            .etf-detail-order table { grid-row: 2; align-self: start; }
+            #etf-detail-tape-status { grid-column: 2; }
         }
     </style>
 
@@ -4445,84 +4510,6 @@
                 { code: 'krKOSPI', name: '韩国KOSPI', region: 'KR' }
             ];
 
-            const HOLDING_DATA = {
-                '159516': {
-                    name: '半导体设备ETF国泰',
-                    stocks: [
-                        { code: '688012', name: '中微公司', ratio: 15.10 },
-                        { code: '002371', name: '北方华创', ratio: 13.34 },
-                        { code: '300604', name: '长川科技', ratio: 6.46 },
-                        { code: '688072', name: '拓荆科技', ratio: 6.43 },
-                        { code: '688120', name: '华海清科', ratio: 5.49 },
-                        { code: '688361', name: '中科飞测', ratio: 4.52 },
-                        { code: '300666', name: '江丰电子', ratio: 3.37 },
-                        { code: '688200', name: '华峰测控', ratio: 3.14 },
-                        { code: '688037', name: '芯源微', ratio: 3.06 },
-                        { code: '688126', name: '沪硅产业', ratio: 2.83 }
-                    ]
-                },
-                '159819': {
-                    name: '人工智能ETF易方达',
-                    stocks: [
-                        { code: '688256', name: '寒武纪', ratio: 10.63 },
-                        { code: '300502', name: '新易盛', ratio: 9.78 },
-                        { code: '300308', name: '中际旭创', ratio: 9.16 },
-                        { code: '688008', name: '澜起科技', ratio: 9.12 },
-                        { code: '688041', name: '海光信息', ratio: 8.84 },
-                        { code: '603019', name: '中科曙光', ratio: 4.02 },
-                        { code: '688521', name: '芯原股份', ratio: 4.01 },
-                        { code: '002415', name: '海康威视', ratio: 3.21 },
-                        { code: '002281', name: '光迅科技', ratio: 3.19 },
-                        { code: '300857', name: '协创数据', ratio: 2.99 }
-                    ]
-                },
-                '512480': {
-                    name: '半导体ETF国联安',
-                    stocks: [
-                        { code: '603986', name: '兆易创新', ratio: 7.82 },
-                        { code: '688256', name: '寒武纪', ratio: 7.20 },
-                        { code: '002371', name: '北方华创', ratio: 5.51 },
-                        { code: '688008', name: '澜起科技', ratio: 5.09 },
-                        { code: '688012', name: '中微公司', ratio: 5.05 },
-                        { code: '688041', name: '海光信息', ratio: 4.94 },
-                        { code: '688981', name: '中芯国际', ratio: 4.65 },
-                        { code: '688525', name: '佰维存储', ratio: 2.66 },
-                        { code: '688072', name: '拓荆科技', ratio: 2.28 },
-                        { code: '688521', name: '芯原股份', ratio: 2.24 }
-                    ]
-                },
-                '515880': {
-                    name: '通信ETF国泰',
-                    stocks: [
-                        { code: '300502', name: '新易盛', ratio: 15.60 },
-                        { code: '300308', name: '中际旭创', ratio: 14.61 },
-                        { code: '601138', name: '工业富联', ratio: 9.12 },
-                        { code: '600487', name: '亨通光电', ratio: 6.89 },
-                        { code: '300394', name: '天孚通信', ratio: 6.33 },
-                        { code: '600522', name: '中天科技', ratio: 5.30 },
-                        { code: '002281', name: '光迅科技', ratio: 3.98 },
-                        { code: '000063', name: '中兴通讯', ratio: 3.73 },
-                        { code: '300136', name: '信维通信', ratio: 3.69 },
-                        { code: '600105', name: '永鼎股份', ratio: 2.52 }
-                    ]
-                },
-                '159992': {
-                    name: '创新药ETF（银华）',
-                    stocks: [
-                        { code: '603259', name: '药明康德', ratio: 12.34 },
-                        { code: '600276', name: '恒瑞医药', ratio: 10.87 },
-                        { code: '300122', name: '智飞生物', ratio: 8.56 },
-                        { code: '000661', name: '长春高新', ratio: 7.23 },
-                        { code: '300142', name: '沃森生物', ratio: 6.45 },
-                        { code: '002821', name: '凯莱英', ratio: 5.89 },
-                        { code: '300347', name: '泰格医药', ratio: 5.21 },
-                        { code: '300759', name: '康龙化成', ratio: 4.76 },
-                        { code: '600196', name: '复星医药', ratio: 4.32 },
-                        { code: '000963', name: '华东医药', ratio: 3.98 }
-                    ]
-                }
-            };
-
             let holdings = loadHoldings();
             let latestDataMap = {};
             let indexDataMap = {};
@@ -4591,8 +4578,6 @@
             let availableCash = loadCash();
             let fundHoldings = loadFund();
 
-            let intradayDataCache = {};
-            let holdingStockPrices = {};
             let publicHistoryMap = {};
 
             /* MODIFIED: 回测自动触发状态标记 */
@@ -5805,8 +5790,8 @@
             function getETFRestrictedExposure(item) {
                 const name = String(item?.name || '');
                 const explicit = /创业板|科创|双创|创成长|科创50|科创芯片/i.test(name);
-                const constituents = HOLDING_DATA[String(item?.code || '')]?.stocks || [];
-                const ratio = constituents.reduce((sum, stock) => sum + (/^(300|301|688)/.test(String(stock.code || '')) ? Number(stock.ratio) || 0 : 0), 0);
+                const constituents = getFundDisclosure(String(item?.code || '')).snapshot?.stocks || [];
+                const ratio = constituents.reduce((sum, stock) => sum + (fundStockInstrument(stock)?.market === 'CN' && /^(300|301|688)/.test(stock.code) ? Number(stock.ratio) || 0 : 0), 0);
                 if (explicit) return { status: 'exclusive', ratio: 100, note: '名称显示为创业板或科创板专属基金，已排除' };
                 if (constituents.length) return { status: ratio > 0 ? 'known' : 'known_clear', ratio, note: ratio > 0 ? `公开持仓样本中创业板/科创板暴露约${ratio.toFixed(1)}%` : '公开持仓样本未见创业板/科创板暴露' };
                 return { status: 'unverified', ratio: null, note: '未接入该基金完整成分清单，仅作暴露待核验提示' };
@@ -8385,61 +8370,6 @@
                 logAIAudit('消息面重算', `公开资讯变化后已重排 ${aiRecommendations.length} 个候选`, { newsCount: news.length, candidateCount: candidates.length });
             }
 
-            function generateIntradayData(code, currentPrice, prevClose, openPrice) {
-                if (!currentPrice || currentPrice <= 0) return [];
-                const start = prevClose > 0 ? prevClose : currentPrice;
-                const open = openPrice > 0 ? openPrice : start;
-                const now = new Date();
-                const hour = now.getHours();
-                const minute = now.getMinutes();
-                let totalMinutes = 0;
-                if (hour >= 9 && hour < 15) {
-                    if (hour < 11 || (hour === 11 && minute < 30)) {
-                        totalMinutes = (hour - 9) * 60 + minute - 30;
-                    } else if (hour >= 13) {
-                        totalMinutes = 120 + (hour - 13) * 60 + minute;
-                    }
-                }
-                if (totalMinutes < 1) totalMinutes = 1;
-                if (totalMinutes > 240) totalMinutes = 240;
-                const count = Math.min(totalMinutes, 240);
-                if (count === 0) return [];
-                const volatility = Math.max(0.001, Math.abs(currentPrice - open) / (count || 1) * 2);
-                let price = open;
-                const targetPrice = currentPrice;
-                const points = [];
-                for (let i = 0; i <= count; i++) {
-                    const progress = i / count;
-                    const meanRevert = (targetPrice - price) * 0.05;
-                    const randomWalk = (Math.random() - 0.5) * volatility * 1.2;
-                    price = price + meanRevert + randomWalk;
-                    if (price < 0.01) price = 0.01;
-                    let hourOffset = 9,
-                        minuteOffset = 30 + i;
-                    if (minuteOffset >= 60) {
-                        hourOffset += Math.floor(minuteOffset / 60);
-                        minuteOffset = minuteOffset % 60;
-                    }
-                    if (hourOffset >= 11 && minuteOffset >= 30) {
-                        const extra = (hourOffset - 11) * 60 + (minuteOffset - 30) + 90;
-                        hourOffset = 13 + Math.floor(extra / 60);
-                        minuteOffset = extra % 60;
-                    }
-                    if (hourOffset >= 15) { hourOffset = 14;
-                        minuteOffset = 59; }
-                    const timeStr =
-                        `${String(hourOffset).padStart(2,'0')}:${String(minuteOffset).padStart(2,'0')}`;
-                    points.push({ time: timeStr, price: parseFloat(price.toFixed(4)), index: i });
-                    if (i === count) {
-                        points[points.length - 1].price = parseFloat(currentPrice.toFixed(4));
-                    }
-                }
-                if (points.length > 0) {
-                    points[points.length - 1].price = parseFloat(currentPrice.toFixed(4));
-                }
-                return points;
-            }
-
             function renderETF() {
                 const mount = document.getElementById('etf-mount');
                 if (!mount) return;
@@ -8450,6 +8380,147 @@
                             <span style="font-size:12px;color:#8c9aa8;" id="etf-update-time">更新于：--</span>
                             <span style="font-size:11px;color:#64748b;" id="etf-history-status">多周期统计：加载公开日K数据中…</span>
                         </div>
+
+                        <section class="global-market" id="etf-global-market" aria-labelledby="etf-global-market-title">
+                            <div class="global-market-head">
+                                <h3 id="etf-global-market-title">全球市场行情</h3>
+                                <button type="button" class="btn-tool-sm" id="etf-global-market-refresh">刷新全球行情</button>
+                            </div>
+                            <p class="global-market-source">按当地时区判断交易状态，已收录的节假日和提前收市也会反映。盘中每秒检查，公开报价可能延迟。</p>
+<section class="global-market-card etf-market-extra" aria-labelledby="etf-us-futures-title">
+    <div class="global-market-card-head"><h4 id="etf-us-futures-title">美股指数期货</h4><span class="global-market-meta" id="etf-us-futures-status" role="status">等待读取报价</span></div>
+    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美股股指期货报价"><table aria-labelledby="etf-us-futures-title">
+        <thead><tr><th scope="col">连续合约</th><th scope="col">代码</th><th scope="col">最新价</th><th scope="col">涨跌点数</th><th scope="col">涨跌幅</th><th scope="col">交易状态</th><th scope="col">时间（北京）</th></tr></thead>
+        <tbody id="etf-us-futures-rows"></tbody>
+    </table></div>
+    <p class="global-market-source">盘中每秒检查。公开行情有延迟，TradingView 的 RTY、SOX 约延迟 10 分钟。点击品种名称查看走势。</p>
+</section>
+<section class="global-market-card etf-market-extra" aria-labelledby="etf-world-index-title">
+    <div class="global-market-card-head"><h4 id="etf-world-index-title">全球主要股指</h4><span class="global-market-meta" id="etf-world-index-status" role="status">等待读取行情</span></div>
+    <div class="quote-tabs" id="etf-world-index-filter" aria-label="股指地区筛选">
+        <button class="btn-tool-sm" type="button" data-world="全部" aria-pressed="true">全部</button><button class="btn-tool-sm" type="button" data-world="美洲" aria-pressed="false">美洲</button>
+        <button class="btn-tool-sm" type="button" data-world="欧洲" aria-pressed="false">欧洲</button><button class="btn-tool-sm" type="button" data-world="亚洲" aria-pressed="false">亚洲</button>
+    </div>
+    <div class="global-market-scroll" tabindex="0" role="region" aria-label="全球主要股指报价"><table aria-labelledby="etf-world-index-title">
+        <thead><tr><th scope="col">股指</th><th scope="col">地区</th><th scope="col">最新报价</th><th scope="col">涨跌幅</th><th scope="col">交易状态</th><th scope="col">报价时间（北京）</th></tr></thead>
+        <tbody id="etf-world-index-rows"></tbody>
+    </table></div>
+    <p class="global-market-source">盘中每秒检查。点击股指名称查看分时走势，报价时间以数据源为准。<a href="https://quote.eastmoney.com/center/index.html" target="_blank" rel="noopener noreferrer">东方财富行情</a></p>
+</section>
+<section class="global-market-card etf-market-extra" aria-labelledby="etf-us-macro-title">
+    <div class="global-market-card-head"><h4 id="etf-us-macro-title">美国宏观数据与美联储利率预期</h4><span class="global-market-meta" id="etf-us-macro-status" role="status">等待读取宏观数据</span></div>
+    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美国宏观指标"><table aria-labelledby="etf-us-macro-title">
+        <thead><tr><th scope="col">指标</th><th scope="col">实际</th><th scope="col">市场预期</th><th scope="col">前值</th><th scope="col">公布时间（北京）</th><th scope="col">下次发布（北京）</th></tr></thead>
+        <tbody id="etf-us-macro-rows"></tbody>
+    </table></div>
+    <p class="global-market-source" id="etf-fed-rate-context"></p>
+    <p class="global-market-source">利率期货概率请查看 <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener noreferrer">CME FedWatch</a>。本页跟踪利率决议及 2 年期美债，作为观察利率预期的线索。宏观发布来自<a href="https://emrnweb.eastmoney.com/cjrl/home" target="_blank" rel="noopener noreferrer">东方财富财经日历</a>。</p>
+</section>
+<section class="global-market-card etf-market-extra" aria-labelledby="etf-us-brief-title">
+    <div class="global-market-card-head"><h4 id="etf-us-brief-title">美国市场 09:00 早报</h4><span class="global-market-meta" id="etf-us-brief-stamp"></span></div>
+    <div class="brief-grid" id="etf-us-brief"></div>
+</section>
+                            <div class="global-market-grid">
+                                <section class="global-market-card" aria-labelledby="etf-treasury-title">
+                                    <div class="global-market-card-head">
+                                        <h4 id="etf-treasury-title">美国国债收益率</h4>
+                                        <span class="global-market-meta" id="etf-treasury-status" role="status">等待官方日度数据…</span>
+                                    </div>
+                                    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美债各期限收益率">
+                                        <table aria-labelledby="etf-treasury-title">
+                                            <thead><tr><th scope="col">期限</th><th scope="col">收益率</th><th scope="col">较上一公布日</th><th scope="col">更新方式</th><th scope="col">数据日期（美国）</th></tr></thead>
+                                            <tbody id="etf-treasury-rows"></tbody>
+                                        </table>
+                                    </div>
+                                    <p class="global-market-source"><span id="etf-treasury-spread">10年－2年利差 —</span> · 1 bp = 0.01 个百分点</p>
+                                    <p class="global-market-source">名义平价收益率 · 按美国交易日发布。<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve" target="_blank" rel="noopener noreferrer">美国财政部</a></p>
+                                </section>
+                                <section class="global-market-card" aria-labelledby="etf-commodities-title">
+                                    <div class="global-market-card-head">
+                                        <h4 id="etf-commodities-title">美元指数与大宗商品期货</h4>
+                                        <span class="global-market-meta" id="etf-commodities-status" role="status">等待行情…</span>
+                                    </div>
+                                    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美元指数与大宗商品期货报价">
+                                        <table aria-labelledby="etf-commodities-title">
+                                            <thead><tr><th scope="col">品种</th><th scope="col">最新价</th><th scope="col">涨跌幅</th><th scope="col">日内最低／最高</th><th scope="col">交易状态</th><th scope="col">行情时间<br>（北京时间）</th></tr></thead>
+                                            <tbody id="etf-commodities-rows"></tbody>
+                                        </table>
+                                    </div>
+                                    <div class="global-trend-head">
+                                        <h5 id="etf-commodity-trend-title">分时走势</h5>
+                                        <span class="global-market-meta" id="etf-commodity-trend-status">点击品种切换</span>
+                                    </div>
+                                    <div class="global-trend-tools">
+                                        <label for="etf-global-trend-asset" class="global-market-meta">品种</label>
+                                        <select id="etf-global-trend-asset"></select>
+                                        <label for="etf-global-trend-mode" class="global-market-meta">周期</label>
+                                        <select id="etf-global-trend-mode"><option value="minute">分时 · 近 5 个交易日</option><option value="daily">日线 · 最多 500 根</option></select>
+                                        <button type="button" class="btn-tool-sm" id="etf-global-trend-latest">最近区间</button>
+                                        <button type="button" class="btn-tool-sm" id="etf-global-trend-all">全部数据</button>
+                                    </div>
+                                    <div class="global-trend-canvas" id="etf-commodity-chart-box" hidden>
+                                        <canvas id="etf-commodity-chart" role="img" aria-labelledby="etf-commodity-trend-title" aria-describedby="etf-commodity-trend-status"></canvas>
+                                    </div>
+                                    <div id="etf-global-trend-range" class="global-trend-range" hidden>
+                                        <label>起点<input type="range" id="etf-global-trend-start" min="0" max="1" value="0"></label>
+                                        <label>终点<input type="range" id="etf-global-trend-end" min="0" max="1" value="1"></label>
+                                    </div>
+                                    <p class="global-market-source">拖动图表平移时间轴，拖动起点或终点可缩放区间。美元指数按昨收、连续期货按昨结计算日涨跌幅。盘中报价每秒检查，公开行情可能有延迟。点击品种名称可弹出分时图。<a href="https://futures.eastmoney.com/" target="_blank" rel="noopener noreferrer">东方财富</a></p>
+                                </section>
+                            </div>
+                            <section class="market-signal-panel" id="etf-market-signals" aria-labelledby="etf-market-signals-title">
+                                <div class="global-market-card-head">
+                                    <h4 id="etf-market-signals-title">智能异常波动追踪</h4>
+                                    <span class="global-market-meta" id="etf-market-signal-status" role="status">正在建立历史波动基线…</span>
+                                </div>
+                                <div class="market-signal-grid" id="etf-market-signal-grid"></div>
+                                <p class="global-market-meta">蓝色 正常 · 黄色 观察 · 橙色 显著 · 紫红 强异常。日度以过去 40 个交易日绝对波动的中位数为基准，达到 1.8／2.5／4 倍分别标色。低波动基线设下限，短线使用约 5 分钟采样。</p>
+                                <form class="market-signal-tools" id="etf-market-signal-search">
+                                    <label class="global-market-meta">资产 <select id="etf-market-signal-asset"><option value="">全部资产</option></select></label>
+                                    <label class="global-market-meta">日期 <input id="etf-market-signal-date" type="date"></label>
+                                    <label class="global-market-meta">关键词 <input id="etf-market-signal-query" type="search" placeholder="黄金 / 美联储 / 库存"></label>
+                                    <button type="submit" class="btn-tool-sm">搜索异常与事件</button>
+                                    <button type="reset" class="btn-tool-sm">清除筛选</button>
+                                </form>
+                                <div class="market-signal-results" id="etf-market-signal-results" tabindex="0" role="region" aria-label="异常波动搜索结果"></div>
+                                <div class="market-signal-results" id="etf-market-signal-news" tabindex="0" role="region" aria-label="匹配资讯和经济事件" hidden></div>
+                            </section>
+                        </section>
+
+                        <section class="global-market market-events" id="etf-market-events" aria-labelledby="etf-market-events-title">
+                            <div class="global-market-head">
+                                <h3 id="etf-market-events-title">全球大事件与经济日历</h3>
+                                <button type="button" class="btn-tool-sm" id="etf-events-refresh">刷新资讯和日历</button>
+                            </div>
+<section class="global-market-card etf-market-extra" aria-labelledby="etf-global-brief-title">
+    <div class="global-market-card-head"><h4 id="etf-global-brief-title">全球市场 09:00 早报</h4><span class="global-market-meta" id="etf-global-brief-stamp"></span></div>
+    <div class="brief-grid" id="etf-global-brief"></div>
+    <p class="global-market-source">按北京时间 09:00 截止整理近 24 小时与未来 72 小时。网页开启时生成，休眠后在再次打开时补算。行情与日历存在缺口或修订时以来源页为准。</p>
+</section>
+                            <div class="global-market-grid">
+                                <section class="global-market-card" aria-labelledby="etf-event-news-title">
+                                    <div class="global-market-card-head">
+                                        <h4 id="etf-event-news-title">市场快讯</h4>
+                                        <button type="button" class="btn-tool-sm" id="etf-event-scroll-toggle" aria-pressed="false">自动滚动</button>
+                                    </div>
+                                    <p class="global-market-meta" id="etf-event-news-status" role="status">正在读取资讯…</p>
+                                    <div class="event-scroll" id="etf-event-news" tabindex="0" role="region" aria-label="滚动市场快讯"></div>
+                                    <p class="global-market-source">每 2 分钟检查更新 · 新闻与潜在影响按北京时间展示。<a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">东方财富快讯</a></p>
+                                </section>
+                                <section class="global-market-card" aria-labelledby="etf-event-calendar-title">
+                                    <div class="global-market-card-head">
+                                        <h4 id="etf-event-calendar-title">重要经济数据与发布结果</h4>
+                                        <span class="global-market-meta" id="etf-event-calendar-status" role="status">正在读取经济日历…</span>
+                                    </div>
+                                    <div class="event-controls" role="group" aria-label="经济日历筛选">
+                                        <button type="button" class="btn-tool-sm" data-event-filter="upcoming" aria-pressed="true">未来 30 天</button>
+                                        <button type="button" class="btn-tool-sm" data-event-filter="released" aria-pressed="false">近 7 天结果</button>
+                                    </div>
+                                    <div class="event-scroll" id="etf-event-calendar" tabindex="0" role="region" aria-label="滚动经济日历"></div>
+                                    <p class="global-market-source">北京时间 · 每 2 分钟检查更新 · — 表示来源未提供。点击事件查看可能的传导路径和可用的公布前后行情。<a href="https://emrnweb.eastmoney.com/cjrl/home" target="_blank" rel="noopener noreferrer">东方财富财经日历</a></p>
+                                </section>
+                            </div>
+                        </section>
 
                         <div class="index-panel" id="etf-index-panel">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
@@ -8560,139 +8631,7 @@
                             </label>
                             <span style="font-size:12px;color:#8c9aa8;">💾 调仓数据自动保存 · 悬浮行情约1秒刷新</span>
                         </div>
-                        <div style="font-size:11px;color:#aab4c2;text-align:center;margin-top:8px;">数据来源：腾讯公开实时行情 + 东方财富公开前复权日线/指数分时；弹窗走势为本地展示曲线，不参与策略评分或回测</div>
-                        <section class="global-market" id="etf-global-market" aria-labelledby="etf-global-market-title">
-                            <div class="global-market-head">
-                                <h3 id="etf-global-market-title">全球市场行情</h3>
-                                <button type="button" class="btn-tool-sm" id="etf-global-market-refresh">刷新全球行情</button>
-                            </div>
-<section class="global-market-card etf-market-extra" aria-labelledby="etf-world-index-title">
-    <div class="global-market-card-head"><h4 id="etf-world-index-title">全球主要股指</h4><span class="global-market-meta" id="etf-world-index-status" role="status">等待读取行情</span></div>
-    <div class="quote-tabs" id="etf-world-index-filter" aria-label="股指地区筛选">
-        <button class="btn-tool-sm" type="button" data-world="全部" aria-pressed="true">全部</button><button class="btn-tool-sm" type="button" data-world="美洲" aria-pressed="false">美洲</button>
-        <button class="btn-tool-sm" type="button" data-world="欧洲" aria-pressed="false">欧洲</button><button class="btn-tool-sm" type="button" data-world="亚洲" aria-pressed="false">亚洲</button>
-    </div>
-    <div class="global-market-scroll" tabindex="0" role="region" aria-label="全球主要股指报价"><table aria-labelledby="etf-world-index-title">
-        <thead><tr><th scope="col">股指</th><th scope="col">地区</th><th scope="col">最新报价</th><th scope="col">涨跌幅</th><th scope="col">报价时间（北京）</th></tr></thead>
-        <tbody id="etf-world-index-rows"></tbody>
-    </table></div>
-    <p class="global-market-source">页面每 15 秒检查。各市场休市时间与公开报价延迟不同。<a href="https://quote.eastmoney.com/center/index.html" target="_blank" rel="noopener noreferrer">东方财富行情</a></p>
-</section>
-<section class="global-market-card etf-market-extra" aria-labelledby="etf-us-macro-title">
-    <div class="global-market-card-head"><h4 id="etf-us-macro-title">美国宏观数据与美联储利率预期</h4><span class="global-market-meta" id="etf-us-macro-status" role="status">等待读取宏观数据</span></div>
-    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美国宏观指标"><table aria-labelledby="etf-us-macro-title">
-        <thead><tr><th scope="col">指标</th><th scope="col">实际</th><th scope="col">市场预期</th><th scope="col">前值</th><th scope="col">公布时间（北京）</th><th scope="col">下次发布（北京）</th></tr></thead>
-        <tbody id="etf-us-macro-rows"></tbody>
-    </table></div>
-    <p class="global-market-source" id="etf-fed-rate-context"></p>
-    <p class="global-market-source">利率期货概率请查看 <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener noreferrer">CME FedWatch</a>。本页跟踪利率决议及 2 年期美债，作为观察利率预期的线索。宏观发布来自<a href="https://emrnweb.eastmoney.com/cjrl/home" target="_blank" rel="noopener noreferrer">东方财富财经日历</a>。</p>
-</section>
-<section class="global-market-card etf-market-extra" aria-labelledby="etf-us-brief-title">
-    <div class="global-market-card-head"><h4 id="etf-us-brief-title">美国市场 09:00 早报</h4><span class="global-market-meta" id="etf-us-brief-stamp"></span></div>
-    <div class="brief-grid" id="etf-us-brief"></div>
-</section>
-                            <div class="global-market-grid">
-                                <section class="global-market-card" aria-labelledby="etf-treasury-title">
-                                    <div class="global-market-card-head">
-                                        <h4 id="etf-treasury-title">美国国债收益率</h4>
-                                        <span class="global-market-meta" id="etf-treasury-status" role="status">等待官方日度数据…</span>
-                                    </div>
-                                    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美债各期限收益率">
-                                        <table aria-labelledby="etf-treasury-title">
-                                            <thead><tr><th scope="col">期限</th><th scope="col">收益率</th><th scope="col">较上一公布日</th></tr></thead>
-                                            <tbody id="etf-treasury-rows"></tbody>
-                                        </table>
-                                    </div>
-                                    <p class="global-market-source"><span id="etf-treasury-spread">10年－2年利差 —</span> · 1 bp = 0.01 个百分点</p>
-                                    <p class="global-market-source">名义平价收益率 · 按美国交易日发布。<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve" target="_blank" rel="noopener noreferrer">美国财政部</a></p>
-                                </section>
-                                <section class="global-market-card" aria-labelledby="etf-commodities-title">
-                                    <div class="global-market-card-head">
-                                        <h4 id="etf-commodities-title">美元指数与大宗商品期货</h4>
-                                        <span class="global-market-meta" id="etf-commodities-status" role="status">等待行情…</span>
-                                    </div>
-                                    <div class="global-market-scroll" tabindex="0" role="region" aria-label="美元指数与大宗商品期货报价">
-                                        <table aria-labelledby="etf-commodities-title">
-                                            <thead><tr><th scope="col">品种</th><th scope="col">最新价</th><th scope="col">涨跌幅</th><th scope="col">日内最低／最高</th><th scope="col">行情时间<br>（北京时间）</th></tr></thead>
-                                            <tbody id="etf-commodities-rows"></tbody>
-                                        </table>
-                                    </div>
-                                    <div class="global-trend-head">
-                                        <h5 id="etf-commodity-trend-title">分时走势</h5>
-                                        <span class="global-market-meta" id="etf-commodity-trend-status">点击品种切换</span>
-                                    </div>
-                                    <div class="global-trend-tools">
-                                        <label for="etf-global-trend-asset" class="global-market-meta">品种</label>
-                                        <select id="etf-global-trend-asset"></select>
-                                        <label for="etf-global-trend-mode" class="global-market-meta">周期</label>
-                                        <select id="etf-global-trend-mode"><option value="minute">分时 · 近 5 个交易日</option><option value="daily">日线 · 最多 500 根</option></select>
-                                        <button type="button" class="btn-tool-sm" id="etf-global-trend-latest">最近区间</button>
-                                        <button type="button" class="btn-tool-sm" id="etf-global-trend-all">全部数据</button>
-                                    </div>
-                                    <div class="global-trend-canvas" id="etf-commodity-chart-box" hidden>
-                                        <canvas id="etf-commodity-chart" role="img" aria-labelledby="etf-commodity-trend-title" aria-describedby="etf-commodity-trend-status"></canvas>
-                                    </div>
-                                    <div id="etf-global-trend-range" class="global-trend-range" hidden>
-                                        <label>起点<input type="range" id="etf-global-trend-start" min="0" max="1" value="0"></label>
-                                        <label>终点<input type="range" id="etf-global-trend-end" min="0" max="1" value="1"></label>
-                                    </div>
-                                    <p class="global-market-source">拖动图表平移时间轴，拖动起点或终点可缩放区间。美元指数按昨收、连续期货按昨结计算日涨跌幅。报价每 15 秒检查，公开行情可能有延迟。<a href="https://futures.eastmoney.com/" target="_blank" rel="noopener noreferrer">东方财富</a></p>
-                                </section>
-                            </div>
-                            <section class="market-signal-panel" id="etf-market-signals" aria-labelledby="etf-market-signals-title">
-                                <div class="global-market-card-head">
-                                    <h4 id="etf-market-signals-title">智能异常波动追踪</h4>
-                                    <span class="global-market-meta" id="etf-market-signal-status" role="status">正在建立历史波动基线…</span>
-                                </div>
-                                <div class="market-signal-grid" id="etf-market-signal-grid"></div>
-                                <p class="global-market-meta">蓝色 正常 · 黄色 观察 · 橙色 显著 · 紫红 强异常。日度以过去 40 个交易日绝对波动的中位数为基准，达到 1.8／2.5／4 倍分别标色。低波动基线设下限，短线使用约 5 分钟采样。</p>
-                                <form class="market-signal-tools" id="etf-market-signal-search">
-                                    <label class="global-market-meta">资产 <select id="etf-market-signal-asset"><option value="">全部资产</option></select></label>
-                                    <label class="global-market-meta">日期 <input id="etf-market-signal-date" type="date"></label>
-                                    <label class="global-market-meta">关键词 <input id="etf-market-signal-query" type="search" placeholder="黄金 / 美联储 / 库存"></label>
-                                    <button type="submit" class="btn-tool-sm">搜索异常与事件</button>
-                                    <button type="reset" class="btn-tool-sm">清除筛选</button>
-                                </form>
-                                <div class="market-signal-results" id="etf-market-signal-results" tabindex="0" role="region" aria-label="异常波动搜索结果"></div>
-                                <div class="market-signal-results" id="etf-market-signal-news" tabindex="0" role="region" aria-label="匹配资讯和经济事件" hidden></div>
-                            </section>
-                        </section>
-
-                        <section class="global-market market-events" id="etf-market-events" aria-labelledby="etf-market-events-title">
-                            <div class="global-market-head">
-                                <h3 id="etf-market-events-title">全球大事件与经济日历</h3>
-                                <button type="button" class="btn-tool-sm" id="etf-events-refresh">刷新资讯和日历</button>
-                            </div>
-<section class="global-market-card etf-market-extra" aria-labelledby="etf-global-brief-title">
-    <div class="global-market-card-head"><h4 id="etf-global-brief-title">全球市场 09:00 早报</h4><span class="global-market-meta" id="etf-global-brief-stamp"></span></div>
-    <div class="brief-grid" id="etf-global-brief"></div>
-    <p class="global-market-source">按北京时间 09:00 截止整理近 24 小时与未来 72 小时。网页开启时生成，休眠后在再次打开时补算。行情与日历存在缺口或修订时以来源页为准。</p>
-</section>
-                            <div class="global-market-grid">
-                                <section class="global-market-card" aria-labelledby="etf-event-news-title">
-                                    <div class="global-market-card-head">
-                                        <h4 id="etf-event-news-title">市场快讯</h4>
-                                        <button type="button" class="btn-tool-sm" id="etf-event-scroll-toggle" aria-pressed="false">自动滚动</button>
-                                    </div>
-                                    <p class="global-market-meta" id="etf-event-news-status" role="status">正在读取资讯…</p>
-                                    <div class="event-scroll" id="etf-event-news" tabindex="0" role="region" aria-label="滚动市场快讯"></div>
-                                    <p class="global-market-source">每 2 分钟检查更新 · 新闻与潜在影响按北京时间展示。<a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">东方财富快讯</a></p>
-                                </section>
-                                <section class="global-market-card" aria-labelledby="etf-event-calendar-title">
-                                    <div class="global-market-card-head">
-                                        <h4 id="etf-event-calendar-title">重要经济数据与发布结果</h4>
-                                        <span class="global-market-meta" id="etf-event-calendar-status" role="status">正在读取经济日历…</span>
-                                    </div>
-                                    <div class="event-controls" role="group" aria-label="经济日历筛选">
-                                        <button type="button" class="btn-tool-sm" data-event-filter="upcoming" aria-pressed="true">未来 30 天</button>
-                                        <button type="button" class="btn-tool-sm" data-event-filter="released" aria-pressed="false">近 7 天结果</button>
-                                    </div>
-                                    <div class="event-scroll" id="etf-event-calendar" tabindex="0" role="region" aria-label="滚动经济日历"></div>
-                                    <p class="global-market-source">北京时间 · 每 2 分钟检查更新 · — 表示来源未提供。点击事件查看可能的传导路径和可用的公布前后行情。<a href="https://emrnweb.eastmoney.com/cjrl/home" target="_blank" rel="noopener noreferrer">东方财富财经日历</a></p>
-                                </section>
-                            </div>
-                        </section>
-
+                        <div style="font-size:11px;color:#aab4c2;text-align:center;margin-top:8px;">数据来源：腾讯行情、东方财富、TradingView、美国财政部。点击行情名称查看走势图。</div>
                         <div class="sector-monitor" id="etf-sector-monitor">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                                 <span style="font-size:13px;font-weight:700;color:#312e81;">🤖 板块涨跌异动 <span style="font-size:11px;font-weight:400;color:#64748b;">公开行业板块 · 智能规则筛选</span></span>
@@ -9018,19 +8957,67 @@
                     </div>
 
                     <div class="modal-overlay" id="etf-trend-modal">
-                        <div class="modal-box" style="max-width:720px;width:95%;">
-                            <button class="close-modal" id="etf-trend-close">&times;</button>
+                        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="etf-trend-title" style="max-width:720px;width:95%;">
+                            <button class="close-modal" id="etf-trend-close" type="button" aria-label="关闭分时图">&times;</button>
                             <h3 id="etf-trend-title" style="font-size:18px;font-weight:600;margin-bottom:4px;">分时走势</h3>
-                            <div style="font-size:13px;color:#8c9aa8;margin-bottom:6px;" id="etf-trend-subtitle">实时价格走势 · 模拟数据</div>
-                            <div class="trend-info-bar">
-                                <span>开盘: <span id="trend-open">--</span></span>
-                                <span>最新: <span id="trend-latest">--</span></span>
-                                <span>涨跌幅: <span id="trend-change">--</span></span>
-                                <span>数据点: <span id="etf-trend-count">0</span></span>
+                            <div style="font-size:13px;color:#8c9aa8;margin-bottom:6px;" id="etf-trend-subtitle"></div>
+                            <div data-simple-quote>
+                                <div class="global-trend-tools"><label>周期 <select id="etf-popup-period"><option value="1">当日分时</option><option value="5">近 5 个交易日</option><option value="-1">近 20 日线</option></select></label></div>
+                                <div class="trend-info-bar">
+                                    <span>开盘: <span id="trend-open">--</span></span>
+                                    <span>最新: <span id="trend-latest">--</span></span>
+                                    <span>涨跌幅: <span id="trend-change">--</span></span>
+                                    <span>数据点: <span id="etf-trend-count">0</span></span>
+                                </div>
+                                <div class="trend-chart-container" id="etf-popup-chart-box" hidden>
+                                    <canvas id="etf-trend-chart" role="img" aria-labelledby="etf-trend-title"></canvas>
+                                </div>
+                                <p class="global-market-meta" id="etf-popup-empty" role="status" hidden></p>
+                                <p class="global-market-meta" id="etf-popup-future-history" hidden><a target="_blank" rel="noopener noreferrer">查看该合约历史分时</a></p>
                             </div>
-                            <div class="trend-chart-container">
-                                <canvas id="etf-trend-chart"></canvas>
-                            </div>
+                            <section id="etf-quote-detail" hidden aria-label="ETF 行情详情">
+                                <div class="etf-quote-summary">
+                                    <div class="etf-detail-hero">
+                                        <span class="etf-detail-caption">最新成交价</span>
+                                        <strong id="etf-detail-price">—</strong>
+                                        <div id="etf-detail-move">—</div>
+                                        <small id="etf-detail-time"></small>
+                                    </div>
+                                    <dl class="etf-detail-grid" id="etf-detail-stats"></dl>
+                                </div>
+                                <dl class="etf-detail-fund" id="etf-detail-fund"></dl>
+                                <div class="etf-detail-toolbar">
+                                    <div class="etf-detail-periods" aria-label="走势图周期">
+                                        <button type="button" data-etf-detail-period="1" aria-pressed="true">分时</button>
+                                        <button type="button" data-etf-detail-period="5" aria-pressed="false">五日</button>
+                                        <button type="button" data-etf-detail-period="-1" aria-pressed="false">日 K</button>
+                                        <button type="button" data-etf-detail-period="-2" aria-pressed="false">周 K</button>
+                                        <button type="button" data-etf-detail-period="-3" aria-pressed="false">月 K</button>
+                                    </div>
+                                    <span class="etf-detail-caption" id="etf-detail-chart-status" role="status"></span>
+                                </div>
+                                <div class="etf-detail-layout">
+                                    <div class="etf-detail-charts">
+                                        <div class="etf-detail-chart-main" id="etf-detail-chart-main" hidden>
+                                            <canvas id="etf-detail-price-chart" role="img" aria-label="价格走势图"></canvas>
+                                        </div>
+                                        <p class="etf-detail-caption" id="etf-detail-chart-empty" role="status"></p>
+                                        <div id="etf-detail-volume-box" hidden>
+                                            <p class="etf-detail-caption etf-detail-volume-label">成交量（手）</p>
+                                            <div class="etf-detail-chart-volume">
+                                                <canvas id="etf-detail-volume-chart" role="img" aria-label="成交量柱状图"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <aside class="etf-detail-order">
+                                        <h4>五档盘口</h4>
+                                        <table aria-label="买卖五档"><thead><tr><th>档位</th><th>委托价</th><th>委托量（手）</th></tr></thead><tbody id="etf-detail-order-book"></tbody></table>
+                                        <h4>最近成交</h4>
+                                        <table aria-label="分时成交"><thead><tr><th>时间</th><th>成交价</th><th>成交量（手）</th></tr></thead><tbody id="etf-detail-tape"></tbody></table>
+                                        <p id="etf-detail-tape-status" class="etf-detail-caption"></p>
+                                    </aside>
+                                </div>
+                            </section>
                             <div class="modal-actions" style="margin-top:12px;">
                                 <button class="btn-cancel" id="etf-trend-close-btn">关闭</button>
                             </div>
@@ -9041,15 +9028,16 @@
                         <div class="modal-box" style="max-width:720px;width:95%;">
                             <button class="close-modal" id="etf-holding-close">&times;</button>
                             <h3 id="etf-holding-title" style="font-size:18px;font-weight:600;margin-bottom:4px;">前十大持仓</h3>
-                            <div style="font-size:13px;color:#8c9aa8;margin-bottom:8px;" id="etf-holding-subtitle">实时涨跌 · 数据基于公开季报（1秒刷新）</div>
+                            <div style="font-size:13px;color:#8c9aa8;margin-bottom:8px;" id="etf-holding-subtitle" role="status">正在查询最新披露…</div>
                             <div class="holding-table-wrap" id="etf-holding-table-wrap">
                                 <table>
-                                    <thead><tr><th>代码</th><th>名称</th><th>占净值</th><th>最新价</th><th>涨跌幅</th></tr></thead>
+                                    <thead><tr><th>代码</th><th>名称</th><th>占净值</th><th>最新价</th><th>涨跌幅</th><th>行情时间（北京）</th></tr></thead>
                                     <tbody id="etf-holding-tbody"></tbody>
                                 </table>
                             </div>
-                            <div style="font-size:11px;color:#8c9aa8;margin-top:8px;text-align:center;">点击股票代码可查看详情（模拟）</div>
+                            <div style="font-size:11px;color:#8c9aa8;margin-top:8px;text-align:center;">名单和权重按最新披露。个股按所属市场盘中每秒检查。<a id="etf-holding-link" target="_blank" rel="noopener noreferrer">查看披露原页</a></div>
                             <div class="modal-actions" style="margin-top:12px;">
+                                <button class="btn-tool-sm" type="button" id="etf-holding-reload">刷新披露</button>
                                 <button class="btn-cancel" id="etf-holding-close-btn">关闭</button>
                             </div>
                         </div>
@@ -9105,7 +9093,6 @@
                     void runAIStrategy(true);
                 }, 1200);
                 startETFAutoRefresh();
-                startHoldingRefresh();
                 if (etfRealFloatState.visible) startETFRealFloatRefresh();
 
                 const addCode = document.getElementById('etf-add-code');
@@ -9240,7 +9227,7 @@
                     const pnlState = calculateETFAdjustedDayPnl(item, quote, adjustments);
                     return {
                         code: item.code,
-                        name: quote.name || HOLDING_DATA[item.code]?.name || item.code,
+                        name: quote.name || item.code,
                         shares,
                         price,
                         prevClose,
@@ -9939,6 +9926,11 @@
                         openEditModal(code, field);
                     }
 
+                    const quoteName = e.target.closest('[data-quote-chart]');
+                    if (quoteName) {
+                        openQuoteTrend(quoteName.dataset.quoteChart, quoteName.textContent.trim());
+                        return;
+                    }
                     const indexItem = e.target.closest('.index-item');
                     if (indexItem) {
                         const code = indexItem.dataset.code;
@@ -9967,7 +9959,9 @@
                     if ((e.key === 'Enter' || e.key === ' ') && e.target?.classList?.contains('etf-metric-detail')) {
                         e.preventDefault(); openETFMetricDetail(e.target.dataset.code, e.target.dataset.kind);
                     }
-                    if (e.key === 'Escape') document.getElementById('etf-metric-detail-modal')?.classList.remove('active');
+                    if (e.key === 'Escape' && activeQuoteChart) closeQuoteTrend();
+                    else if (e.key === 'Escape' && activeFundHoldings) closeHoldingModal();
+                    else if (e.key === 'Escape') document.getElementById('etf-metric-detail-modal')?.classList.remove('active');
                 });
 
                 document.getElementById('etf-edit-cancel').addEventListener('click', closeEditModal);
@@ -10025,28 +10019,34 @@
                     renderETFTable(latestDataMap);
                 });
 
-                const closeTrend = function() {
-                    document.getElementById('etf-trend-modal').classList.remove('active');
-                    if (trendChart) { trendChart.destroy();
-                        trendChart = null; }
-                };
-                document.getElementById('etf-trend-close').addEventListener('click', closeTrend);
-                document.getElementById('etf-trend-close-btn').addEventListener('click', closeTrend);
+                document.getElementById('etf-trend-close').addEventListener('click', closeQuoteTrend);
+                document.getElementById('etf-trend-close-btn').addEventListener('click', closeQuoteTrend);
                 document.getElementById('etf-trend-modal').addEventListener('click', function(e) {
-                    if (e.target === this) closeTrend();
+                    if (e.target === this) closeQuoteTrend();
+                });
+                document.getElementById('etf-popup-period').addEventListener('change', event => {
+                    if (activeQuoteChart) {
+                        activeQuoteChart.days = Number(event.target.value);
+                        void refreshQuoteTrend(true);
+                    }
                 });
 
-                const closeHolding = function() {
-                    document.getElementById('etf-holding-modal').classList.remove('active');
-                    if (holdingRefreshTimer) {
-                        clearInterval(holdingRefreshTimer);
-                        holdingRefreshTimer = null;
-                    }
-                };
-                document.getElementById('etf-holding-close').addEventListener('click', closeHolding);
-                document.getElementById('etf-holding-close-btn').addEventListener('click', closeHolding);
+                document.querySelector('.etf-detail-periods').addEventListener('click', event => {
+                    const button = event.target.closest('[data-etf-detail-period]');
+                    const spec = activeQuoteChart;
+                    if (!button || !spec?.etfDetail) return;
+                    const days = Number(button.dataset.etfDetailPeriod);
+                    if (spec.days === days) return;
+                    spec.days = days;
+                    event.currentTarget.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                    void refreshQuoteTrend();
+                });
+
+                document.getElementById('etf-holding-close').addEventListener('click', closeHoldingModal);
+                document.getElementById('etf-holding-close-btn').addEventListener('click', closeHoldingModal);
+                document.getElementById('etf-holding-reload').addEventListener('click', () => void refreshFundDisclosure(activeFundHoldings));
                 document.getElementById('etf-holding-modal').addEventListener('click', function(e) {
-                    if (e.target === this) closeHolding();
+                    if (e.target === this) closeHoldingModal();
                 });
 
                 const closeMetricDetail = () => document.getElementById('etf-metric-detail-modal').classList.remove('active');
@@ -10057,284 +10057,993 @@
                 window.etfToastTimer = null;
             }
 
+            const QUOTE_SESSION_CLOCKS = new Map();
+            const QUOTE_MARKET_HOURS = {
+                CN: ['Asia/Shanghai', 570, 690, 780, 900], HK: ['Asia/Hong_Kong', 570, 720, 780, 960],
+                KR: ['Asia/Seoul', 540, 930], JP: ['Asia/Tokyo', 540, 690, 750, 930],
+                IN: ['Asia/Kolkata', 555, 930], NY: ['America/New_York', 570, 960], CA: ['America/Toronto', 570, 960],
+                UK: ['Europe/London', 480, 990], DE: ['Europe/Berlin', 540, 1050], FR: ['Europe/Paris', 540, 1050],
+                CME: ['America/Chicago'], CME_INDEX: ['America/Chicago'], BRENT: ['Europe/London'], DXY: ['America/New_York']
+            };
+            const CASH_INDEX_QUOTE_IDS = {
+                sh000001: '1.000001', sz399001: '0.399001', sz399006: '0.399006', sh000688: '1.000688',
+                hkHSI: '100.HSI', krKOSPI: '100.KS11'
+            };
+            const QUOTE_SESSIONS = {
+                '100.SPX': 'NY', '100.NDX': 'NY', '100.DJIA': 'NY', '100.TSX': 'CA', '100.FTSE': 'UK',
+                '100.GDAXI': 'DE', '100.FCHI': 'FR', '100.HSI': 'HK', '100.N225': 'JP', '100.KS11': 'KR',
+                '100.SENSEX': 'IN', '100.UDI': 'DXY', '112.B00Y': 'BRENT', 'TV.RTY1': 'CME_INDEX', 'TV.SOX1': 'CME_INDEX'
+            };
+
+            function sessionForQuote(id) {
+                if (id.startsWith('103.')) return 'CME_INDEX';
+                if (/^10[567]\./.test(id)) return 'NY';
+                if (id.startsWith('116.')) return 'HK';
+                return QUOTE_SESSIONS[id] || (/^10[12]\./.test(id) ? 'CME' : 'CN');
+            }
+
+            // Session exceptions from exchange-calendars and pandas-market-calendars.
+            const CASH_SESSION_EXCEPTIONS = {
+                CN: {"2026-01-01":false,"2026-01-02":false,"2026-02-16":false,"2026-02-17":false,"2026-02-18":false,"2026-02-19":false,"2026-02-20":false,"2026-02-23":false,"2026-04-06":false,"2026-05-01":false,"2026-05-04":false,"2026-05-05":false,"2026-06-19":false,"2026-09-25":false,"2026-10-01":false,"2026-10-02":false,"2026-10-05":false,"2026-10-06":false,"2026-10-07":false},
+                HK: {"2026-01-01":false,"2026-02-16":[570,720],"2026-02-17":false,"2026-02-18":false,"2026-02-19":false,"2026-04-03":false,"2026-04-06":false,"2026-04-07":false,"2026-05-01":false,"2026-05-25":false,"2026-06-19":false,"2026-07-01":false,"2026-10-01":false,"2026-10-19":false,"2026-12-24":[570,720],"2026-12-25":false,"2026-12-31":[570,720],"2027-01-01":false,"2027-02-05":[570,720],"2027-02-08":false,"2027-02-09":false,"2027-03-26":false,"2027-03-29":false,"2027-04-05":false,"2027-05-13":false,"2027-06-09":false,"2027-07-01":false,"2027-09-16":false,"2027-10-01":false,"2027-10-08":false,"2027-12-24":[570,720],"2027-12-27":false,"2027-12-31":[570,720]},
+                KR: {"2026-01-01":false,"2026-01-02":[600,930],"2026-02-16":false,"2026-02-17":false,"2026-02-18":false,"2026-03-02":false,"2026-05-01":false,"2026-05-05":false,"2026-05-25":false,"2026-06-03":false,"2026-08-17":false,"2026-09-24":false,"2026-09-25":false,"2026-10-05":false,"2026-10-09":false,"2026-12-25":false,"2026-12-31":false,"2027-01-01":false,"2027-01-04":[600,930],"2027-02-08":false,"2027-02-09":false,"2027-03-01":false,"2027-05-03":false,"2027-05-05":false,"2027-05-13":false,"2027-08-16":false,"2027-09-14":false,"2027-09-15":false,"2027-09-16":false,"2027-10-04":false,"2027-10-11":false,"2027-12-27":false,"2027-12-31":false},
+                JP: {"2026-01-01":false,"2026-01-02":false,"2026-01-12":false,"2026-02-11":false,"2026-02-23":false,"2026-03-20":false,"2026-04-29":false,"2026-05-04":false,"2026-05-05":false,"2026-05-06":false,"2026-07-20":false,"2026-08-11":false,"2026-09-21":false,"2026-09-22":false,"2026-09-23":false,"2026-10-12":false,"2026-11-03":false,"2026-11-23":false,"2026-12-31":false,"2027-01-01":false,"2027-01-11":false,"2027-02-11":false,"2027-02-23":false,"2027-03-22":false,"2027-04-29":false,"2027-05-03":false,"2027-05-04":false,"2027-05-05":false,"2027-07-19":false,"2027-08-11":false,"2027-09-20":false,"2027-09-23":false,"2027-10-11":false,"2027-11-03":false,"2027-11-23":false,"2027-12-31":false},
+                IN: {"2026-01-15":false,"2026-01-26":false,"2026-03-03":false,"2026-03-26":false,"2026-03-31":false,"2026-04-03":false,"2026-04-14":false,"2026-05-01":false,"2026-05-28":false,"2026-06-26":false,"2026-09-14":false,"2026-10-02":false,"2026-10-20":false,"2026-11-10":false,"2026-11-24":false,"2026-12-25":false},
+                NY: {"2026-01-01":false,"2026-01-19":false,"2026-02-16":false,"2026-04-03":false,"2026-05-25":false,"2026-06-19":false,"2026-07-03":false,"2026-09-07":false,"2026-11-26":false,"2026-11-27":[570,780],"2026-12-24":[570,780],"2026-12-25":false,"2027-01-01":false,"2027-01-18":false,"2027-02-15":false,"2027-03-26":false,"2027-05-31":false,"2027-06-18":false,"2027-07-05":false,"2027-09-06":false,"2027-11-25":false,"2027-11-26":[570,780],"2027-12-24":false},
+                CA: {"2026-01-01":false,"2026-02-16":false,"2026-04-03":false,"2026-05-18":false,"2026-07-01":false,"2026-08-03":false,"2026-09-07":false,"2026-10-12":false,"2026-12-24":[570,780],"2026-12-25":false,"2026-12-28":false,"2027-01-01":false,"2027-02-15":false,"2027-03-26":false,"2027-05-24":false,"2027-07-01":false,"2027-08-02":false,"2027-09-06":false,"2027-10-11":false,"2027-12-24":[570,780],"2027-12-27":false,"2027-12-28":false},
+                UK: {"2026-01-01":false,"2026-04-03":false,"2026-04-06":false,"2026-05-04":false,"2026-05-25":false,"2026-08-31":false,"2026-12-24":[480,750],"2026-12-25":false,"2026-12-28":false,"2026-12-31":[480,750],"2027-01-01":false,"2027-03-26":false,"2027-03-29":false,"2027-05-03":false,"2027-05-31":false,"2027-08-30":false,"2027-12-24":[480,750],"2027-12-27":false,"2027-12-28":false,"2027-12-31":[480,750]},
+                DE: {"2026-01-01":false,"2026-04-03":false,"2026-04-06":false,"2026-05-01":false,"2026-12-24":false,"2026-12-25":false,"2026-12-30":[540,840],"2026-12-31":false,"2027-01-01":false,"2027-03-26":false,"2027-03-29":false,"2027-12-24":false,"2027-12-30":[540,840],"2027-12-31":false},
+                FR: {"2026-01-01":false,"2026-04-03":false,"2026-04-06":false,"2026-05-01":false,"2026-12-24":[540,845],"2026-12-25":false,"2026-12-31":[540,845],"2027-01-01":false,"2027-03-26":false,"2027-03-29":false,"2027-12-24":[540,845],"2027-12-31":[540,845]},
+            };
+            const CME_SESSION_EXCEPTIONS = {
+                CME_INDEX: {"2026-01-01":[null,1020],"2026-01-19":[720,1020],"2026-02-16":[720,1020],"2026-04-03":[495,null],"2026-05-25":[720,1020],"2026-06-19":[720,null],"2026-07-03":[720,null],"2026-09-07":[720,1020],"2026-11-26":[720,1020],"2026-11-27":[735,null],"2026-12-24":[735,null],"2026-12-25":[null,null],"2026-12-31":[960,null],"2027-01-01":[null,null],"2027-01-18":[720,1020],"2027-02-15":[720,1020],"2027-03-25":[960,null],"2027-03-26":[null,null],"2027-05-31":[720,1020],"2027-06-18":[720,null],"2027-07-05":[720,1020],"2027-09-06":[720,1020],"2027-11-25":[720,1020],"2027-11-26":[735,null],"2027-12-23":[960,null],"2027-12-24":[null,null]},
+                CME: {"2026-01-01":[null,1020],"2026-01-19":[810,1020],"2026-02-16":[810,1020],"2026-04-02":[960,null],"2026-04-03":[null,null],"2026-05-25":[810,1020],"2026-06-19":[720,null],"2026-07-03":[720,null],"2026-09-07":[810,1020],"2026-11-26":[810,1020],"2026-11-27":[825,null],"2026-12-24":[765,null],"2026-12-25":[null,null],"2026-12-31":[960,null],"2027-01-01":[null,null],"2027-01-18":[810,1020],"2027-02-15":[810,1020],"2027-03-25":[960,null],"2027-03-26":[null,null],"2027-05-31":[810,1020],"2027-06-18":[810,null],"2027-07-05":[810,1020],"2027-09-06":[810,1020],"2027-11-25":[810,1020],"2027-11-26":[825,null],"2027-12-23":[960,null],"2027-12-24":[null,null]},
+            };
+
+            const SESSION_OPEN = { label: '开市中', style: 'open', hint: '当前处于交易或报价时段' };
+            const SESSION_CLOSED = { label: '休市', style: 'closed', hint: '当前在交易时段之外' };
+            const SESSION_LUNCH = { label: '午休', style: 'paused', hint: '当前处于午间休市时段' };
+            const SESSION_BREAK = { label: '休市', style: 'paused', hint: '当前处于例行交易或报价间歇' };
+            const SESSION_HOLIDAY = { label: '休市', style: 'closed', hint: '按交易日历，今天休市' };
+            const SESSION_EARLY_CLOSE = { label: '休市', style: 'closed', hint: '今天已提前收市' };
+            const SESSION_DAILY = { label: '日度发布', style: 'closed', hint: '美国财政部按交易日发布官方收益率' };
+
+            const BRENT_CLOSE_EXCEPTIONS = { '2026-11-26': 1140, '2026-11-27': 1200, '2026-12-24': 1140, '2026-12-25': 0, '2027-01-01': 0 };
+
+            function quoteSessionClock(zone, now) {
+                const minuteKey = Math.floor(now / 60000);
+                let clock = QUOTE_SESSION_CLOCKS.get(zone);
+                if (!clock) {
+                    clock = { formatter: new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', year: 'numeric',
+                        month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }) };
+                    QUOTE_SESSION_CLOCKS.set(zone, clock);
+                }
+                if (clock.key !== minuteKey) {
+                    const parts = Object.fromEntries(clock.formatter.formatToParts(now).map(p => [p.type, p.value]));
+                    clock.day = parts.weekday;
+                    clock.date = `${parts.year}-${parts.month}-${parts.day}`;
+                    clock.minute = Number(parts.hour) * 60 + Number(parts.minute);
+                    clock.key = minuteKey;
+                }
+                return clock;
+            }
+
+            function quoteMarketSession(market, now = Date.now()) {
+                const [zone, open, close, secondOpen, secondClose] = QUOTE_MARKET_HOURS[market];
+                const { day, date, minute } = quoteSessionClock(zone, now);
+                if (market === 'DXY') {
+                    if (day === 'Sat' || (day === 'Fri' && minute >= 1020)) return SESSION_CLOSED;
+                    if (day === 'Sun') return minute >= 1080 ? SESSION_OPEN : SESSION_CLOSED;
+                    return minute >= 1155 && minute < 1185 ? SESSION_BREAK : SESSION_OPEN;
+                }
+                if (market === 'CME' || market === 'CME_INDEX') {
+                    if (day === 'Sat') return SESSION_CLOSED;
+                    const exception = CME_SESSION_EXCEPTIONS[market]?.[date];
+                    const [dayClose, eveningOpen] = exception || [day === 'Sun' ? null : 960, day === 'Fri' ? null : 1020];
+                    if ((dayClose !== null && minute < dayClose) || (eveningOpen !== null && minute >= eveningOpen)) return SESSION_OPEN;
+                    if (day === 'Sun') return SESSION_CLOSED;
+                    if (dayClose === null) return SESSION_HOLIDAY;
+                    if (dayClose < 960) return SESSION_EARLY_CLOSE;
+                    return eveningOpen === null ? SESSION_CLOSED : SESSION_BREAK;
+                }
+                if (market === 'BRENT') {
+                    const adjustedClose = BRENT_CLOSE_EXCEPTIONS[date];
+                    if (day === 'Sat') return SESSION_CLOSED;
+                    if (day === 'Sun') return minute >= 1380 ? SESSION_OPEN : SESSION_CLOSED;
+                    if (adjustedClose === 0) return SESSION_HOLIDAY;
+                    if (adjustedClose !== undefined && minute >= adjustedClose) return SESSION_EARLY_CLOSE;
+                    return (day === 'Mon' || minute >= 60) && minute < 1380 ? SESSION_OPEN : SESSION_BREAK;
+                }
+                if (day === 'Sat' || day === 'Sun') return SESSION_CLOSED;
+                const exception = CASH_SESSION_EXCEPTIONS[market]?.[date];
+                if (exception === false) return SESSION_HOLIDAY;
+                const [firstStart, firstEnd, lastStart, lastEnd] = exception || [open, close, secondOpen, secondClose];
+                if ((minute >= firstStart && minute < firstEnd) || (minute >= lastStart && minute < lastEnd)) return SESSION_OPEN;
+                if (lastStart && minute >= firstEnd && minute < lastStart) return SESSION_LUNCH;
+                if (exception && minute >= (lastEnd || firstEnd) && (lastEnd || firstEnd) < (secondClose || close)) return SESSION_EARLY_CLOSE;
+                return SESSION_CLOSED;
+            }
+
+            function isQuoteMarketOpen(market, now = Date.now()) {
+                return quoteMarketSession(market, now).style === 'open';
+            }
+
+            function marketSessionBadge(id) {
+                return `<span class="market-session-badge" data-quote-session="${escapeHTML(id)}"></span>`;
+            }
+
+            function renderMarketSessionBadges() {
+                const now = Date.now();
+                const states = new Map();
+                document.querySelectorAll('#etf-global-market [data-quote-session]').forEach(badge => {
+                    const id = badge.dataset.quoteSession;
+                    const market = id.startsWith('yield.') ? 'daily' : sessionForQuote(id);
+                    if (!states.has(market)) states.set(market, market === 'daily' ? SESSION_DAILY : quoteMarketSession(market, now));
+                    const state = states.get(market);
+                    if (badge.dataset.state !== state.style) badge.dataset.state = state.style;
+                    if (badge.textContent !== state.label) badge.textContent = state.label;
+                    if (badge.title !== state.hint) badge.title = state.hint;
+                });
+            }
+
+
+            function quoteInterval(ids) {
+                return ids.some(id => isQuoteMarketOpen(sessionForQuote(id))) ? QUOTE_REFRESH_INTERVAL_MS : 60000;
+            }
+
+            function marketTrendButton(id, name, style = '') {
+                return `<button type="button" class="market-trend-trigger ${style}" data-quote-chart="${escapeHTML(id)}" aria-haspopup="dialog">${escapeHTML(name)}</button>`;
+            }
+
+            const MARKET_HISTORY_KEY = 'etf_global_minute_v1:';
+            const quoteChartCache = new Map();
+            const quoteChartSamples = new Map();
             let trendChart = null;
-            let currentTrendCode = null;
-            let currentTrendType = null;
+            let activeQuoteChart = null;
 
-            function openTrendModal(code, type) {
-                let name = code;
-                if (type === 'index') {
-                    const idx = INDEX_CODES.find(i => i.code === code);
-                    if (idx) name = idx.name;
-                } else {
-                    const item = holdings.find(h => h.code === code);
-                    if (item) {
-                        const info = latestDataMap[code];
-                        name = info ? info.name || code : code;
-                    }
-                }
-                document.getElementById('etf-trend-title').textContent = `📈 ${name} (${code})`;
-                document.getElementById('etf-trend-subtitle').textContent = type === 'etf'
-                    ? '正在加载近20个交易日的公开日K数据…'
-                    : '指数分时走势 · 模拟数据';
-                document.getElementById('etf-trend-modal').classList.add('active');
-                currentTrendCode = code;
-                currentTrendType = type;
-                void renderTrendChart(code);
-            }
-
-            async function renderTrendChart(code) {
-                const canvas = document.getElementById('etf-trend-chart');
-                if (!canvas) return;
-                const ctx = canvas.getContext('2d');
-                if (trendChart) { trendChart.destroy();
-                    trendChart = null; }
-
-                const info = (currentTrendType === 'index' ? indexDataMap[code] : latestDataMap[code]) ||
-                    { price: 0, prevClose: 0, open: 0 };
-                if (currentTrendType === 'etf') {
-                    const history = publicHistoryMap[code] || await fetchPublicHistory(code);
-                    if (history?.bars?.length) {
-                        publicHistoryMap[code] = history;
-                        if (currentTrendCode !== code || !document.getElementById('etf-trend-modal').classList.contains('active')) return;
-                        renderPublicDailyTrendChart(ctx, history.bars, info, history);
-                        return;
-                    }
-                }
-                const currentPrice = info.price || 0;
-                const prevClose = info.prevClose || 0;
-                const openPrice = info.open || prevClose || currentPrice;
-
-                let dataPoints = intradayDataCache[code];
-                if (!dataPoints || dataPoints.length === 0) {
-                    dataPoints = generateIntradayData(code, currentPrice, prevClose, openPrice);
-                    intradayDataCache[code] = dataPoints;
-                } else {
-                    if (dataPoints.length > 0 && currentPrice > 0) {
-                        dataPoints[dataPoints.length - 1].price = parseFloat(currentPrice.toFixed(4));
-                    }
-                }
-
-                const labels = dataPoints.map(d => d.time);
-                const prices = dataPoints.map(d => d.price);
-
-                const changePct = (prevClose > 0) ? ((currentPrice - prevClose) / prevClose * 100) : 0;
-                const changeText = (changePct !== 0) ? (changePct > 0 ? '+' : '') + changePct.toFixed(2) + '%' : '--';
-                const changeColor = changePct > 0 ? '#9B59B6' : (changePct < 0 ? '#D4A017' : '#f59e0b');
-
-                document.getElementById('trend-open').textContent = openPrice > 0 ? openPrice.toFixed(4) : '--';
-                document.getElementById('trend-latest').textContent = currentPrice > 0 ? currentPrice.toFixed(4) : '--';
-                document.getElementById('trend-change').textContent = changeText;
-                document.getElementById('trend-change').style.color = changeColor;
-                document.getElementById('etf-trend-count').textContent = dataPoints.length;
-
-                const isPositive = currentPrice >= (prevClose || openPrice || currentPrice);
-
-                trendChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: '价格',
-                            data: prices,
-                            borderColor: isPositive ? '#9B59B6' : '#D4A017',
-                            backgroundColor: isPositive ? 'rgba(155,89,182,0.10)' :
-                                'rgba(212,160,23,0.12)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.4,
-                            pointRadius: 0,
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        return '¥' + context.parsed.y.toFixed(4);
-                                    }
-                                }
+            function quoteChartCacheEntry(id, days) {
+                const key = id + ':' + days;
+                if (quoteChartCache.has(key)) return quoteChartCache.get(key);
+                const entry = { points: [], attempt: 0, busy: false, cached: false, failed: false };
+                if (days > 0) {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(MARKET_HISTORY_KEY + id));
+                        if (Array.isArray(saved)) {
+                            entry.points = saved.filter(row => Array.isArray(row) && typeof row[0] === 'string' && Number.isFinite(row[1]))
+                                .map(([time, value]) => ({ time, value }));
+                            if (days === 1 && entry.points.length) {
+                                const date = entry.points.at(-1).time.slice(0, 10);
+                                entry.points = entry.points.filter(point => point.time.startsWith(date));
                             }
-                        },
-                        scales: {
-                            x: {
-                                display: true,
-                                ticks: { maxTicksLimit: 20, font: { size: 9 }, maxRotation: 0 },
-                                grid: { display: false }
-                            },
-                            y: {
-                                display: true,
-                                ticks: { callback: function(v) { return v.toFixed(4); }, font: { size: 9 } },
-                                grid: { color: 'rgba(0,0,0,0.05)' }
-                            }
+                            entry.cached = Boolean(entry.points.length);
                         }
-                    }
-                });
+                    } catch (error) {}
+                }
+                quoteChartCache.set(key, entry);
+                return entry;
             }
 
-            function renderPublicDailyTrendChart(ctx, bars, info, history) {
-                const displayBars = bars.slice(-20);
-                const lastBar = displayBars[displayBars.length - 1];
-                const latestPrice = Number(info.price) || lastBar.close;
-                const prevClose = Number(info.prevClose) || bars[bars.length - 2]?.close || 0;
-                const openPrice = Number(info.open) || lastBar.open || 0;
-                const changePct = prevClose > 0 ? ((latestPrice - prevClose) / prevClose) * 100 : 0;
-                const changeColor = changePct > 0 ? '#9B59B6' : (changePct < 0 ? '#D4A017' : '#f59e0b');
-                const sourceSuffix = history.stale ? '（网络异常，使用已获取缓存）' : '';
+            function saveMinuteSeries(id, points) {
+                try { localStorage.setItem(MARKET_HISTORY_KEY + id, JSON.stringify(points.slice(-7500).map(row => [row.time, row.value]))); }
+                catch (error) {}
+            }
 
-                document.getElementById('etf-trend-subtitle').textContent =
-                    `近${displayBars.length}个交易日收盘价 · ${PUBLIC_HISTORY_SOURCE}${sourceSuffix}`;
-                document.getElementById('trend-open').textContent = openPrice > 0 ? openPrice.toFixed(4) : '--';
-                document.getElementById('trend-latest').textContent = latestPrice > 0 ? latestPrice.toFixed(4) : '--';
-                document.getElementById('trend-change').textContent = prevClose > 0
-                    ? `${changePct > 0 ? '+' : ''}${changePct.toFixed(2)}%` : '--';
-                document.getElementById('trend-change').style.color = changeColor;
-                document.getElementById('etf-trend-count').textContent = displayBars.length;
+            function quoteSnapshotForChart(id) {
+                if (id.startsWith('yield.')) {
+                    const index = Number(id.split('.')[1]);
+                    const [last, prior] = globalMarket.treasury;
+                    const price = last?.rates[index];
+                    const change = Number.isFinite(price) && Number.isFinite(prior?.rates[index]) ? (price - prior.rates[index]) * 100 : NaN;
+                    return { price, change, date: last?.date };
+                }
+                const instrument = activeFundHoldings?.instruments.find(item => item?.id === id);
+                const holdingQuote = activeFundHoldings?.quotes.get(instrument?.ticker);
+                if (holdingQuote) return { ...holdingQuote, source: '腾讯行情' };
+                const world = worldIndexState.rows[id];
+                if (world) return { ...world, change: world.move };
+                const commodity = globalMarket.quotes[id];
+                if (commodity) return { price: commodity.price, change: commodity.pct, open: commodity.open, at: commodity.time,
+                    received: commodity.received, source: '东方财富' };
+                const indexCode = Object.keys(CASH_INDEX_QUOTE_IDS).find(code => CASH_INDEX_QUOTE_IDS[code] === id);
+                const code = id.split('.')[1];
+                const domestic = (indexCode && indexDataMap[indexCode]) || latestDataMap[code];
+                if (domestic?.price > 0) return { price: domestic.price, change: domestic.changePct, open: domestic.open, at: domestic.quoteAt, source: '腾讯行情' };
+                return null;
+            }
 
-                trendChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: displayBars.map(bar => bar.date.slice(5)),
-                        datasets: [{
-                            label: '收盘价', data: displayBars.map(bar => bar.close),
-                            borderColor: changePct >= 0 ? '#9B59B6' : '#D4A017',
-                            backgroundColor: changePct >= 0 ? 'rgba(155,89,182,0.10)' : 'rgba(212,160,23,0.12)',
-                            borderWidth: 2, fill: true, tension: 0.25, pointRadius: 2
-                        }]
-                    },
-                    options: {
-                        responsive: true, maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: { callbacks: { label: context => `收盘 ¥${context.parsed.y.toFixed(4)}` } }
-                        },
-                        scales: {
-                            x: { ticks: { maxTicksLimit: 8, font: { size: 9 }, maxRotation: 0 }, grid: { display: false } },
-                            y: { ticks: { callback: value => Number(value).toFixed(4), font: { size: 9 } }, grid: { color: 'rgba(0,0,0,0.05)' } }
+            function appendPopupSample(id, quote) {
+                const timestamp = quote?.at || quote?.received;
+                if (!Number.isFinite(quote?.price) || !timestamp) return;
+                const points = quoteChartSamples.get(id) || [];
+                if (timestamp <= (points.at(-1)?.at || 0)) return;
+                points.push({ at: timestamp, time: eventClock.format(timestamp), value: quote.price });
+                if (points.length > 360) points.shift();
+                quoteChartSamples.set(id, points);
+            }
+
+            const ETF_DETAIL_K_PERIODS = { '-1': ['day', 101], '-2': ['week', 102], '-3': ['month', 103] };
+            const ETF_DETAIL_BOOK_LEVELS = [1, 2, 3, 4, 5];
+            const etfDetailClock = new Intl.DateTimeFormat('zh-CN', {
+                timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+            });
+
+            function parseEtfDetailQuote(fields, quote) {
+                const positive = index => {
+                    const value = marketNumber(fields[index]);
+                    return value > 0 ? value : null;
+                };
+                const levels = start => ETF_DETAIL_BOOK_LEVELS.map((_, index) => ({
+                    price: positive(start + 2 * index), lots: positive(start + 2 * index + 1)
+                }));
+                const iopv = positive(78);
+                const tradedAmount = marketNumber(fields[35]?.split('/')[2]);
+                return {
+                    price: quote.price || null, prev: quote.prevClose || null, open: quote.open || null,
+                    high: positive(33), low: positive(34), lots: marketNumber(fields[6]),
+                    amount: Number.isFinite(tradedAmount) ? tradedAmount : marketNumber(fields[37]) * 10000,
+                    delta: quote.prevClose ? quote.price - quote.prevClose : NaN, pct: quote.prevClose ? quote.changePct : NaN,
+                    time: quote.quoteAt, received: Date.now(), average: positive(51), ratio: positive(49), turnover: marketNumber(fields[38]),
+                    upLimit: positive(47), downLimit: positive(48), iopv, shares: positive(72), nav: positive(81),
+                    premium: iopv && quote.price > 0 ? (quote.price / iopv - 1) * 100 : NaN,
+                    bids: levels(9), asks: levels(19)
+                };
+            }
+
+            function etfDetailDate(value) {
+                return /^\d{8}$/.test(value) ? value.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '';
+            }
+
+            function parseEtfDetailMinutes(payload, ticker, period) {
+                const data = payload?.data?.[ticker]?.data;
+                const sessions = period === 1 ? [data] : Array.isArray(data) ? data : [];
+                return sessions.filter(day => etfDetailDate(day?.date) && Array.isArray(day.data))
+                    .sort((first, second) => first.date.localeCompare(second.date)).flatMap(day => {
+                        let previousLots = 0;
+                        let previousPrice = NaN;
+                        const date = etfDetailDate(day.date);
+                        const points = new Map();
+                        for (const line of day.data) {
+                            const [time, close, lots, amount] = String(line).trim().split(/\s+/);
+                            if (!/^\d{4}$/.test(time) || !((time >= '0930' && time <= '1130') ||
+                                (time >= '1300' && time <= '1500')) || !(Number(close) > 0)) continue;
+                            const totalLots = marketNumber(lots);
+                            const traded = marketNumber(amount);
+                            const volume = Math.max(0, totalLots - previousLots);
+                            const average = totalLots > 0 && traded > 0 ? traded / (totalLots * 100) : null;
+                            const label = time.slice(0, 2) + ':' + time.slice(2);
+                            const price = Number(close);
+                            points.set(label, { time: date + ' ' + label, close: price, average, volume,
+                                direction: price - previousPrice });
+                            if (Number.isFinite(totalLots)) previousLots = totalLots;
+                            previousPrice = price;
                         }
-                    }
-                });
+                        return [...points.values()];
+                    });
             }
 
-            function updateTrendChartIfOpen() {
-                if (currentTrendCode && document.getElementById('etf-trend-modal').classList.contains('active')) {
-                    void renderTrendChart(currentTrendCode);
-                }
+            function makeEtfDetailCandles(rows) {
+                return rows.map(([time, open, close, high, low, volume]) => ({
+                    time, open: marketNumber(open), close: marketNumber(close), high: marketNumber(high), low: marketNumber(low),
+                    volume: marketNumber(volume), direction: Number(close) - Number(open)
+                })).filter(row => /^\d{4}-\d\d-\d\d$/.test(row.time) &&
+                    [row.open, row.close, row.high, row.low].every(value => value > 0));
             }
 
-            let currentHoldingCode = null;
-            let holdingRefreshTimer = null;
+            async function fetchEtfDetailSeries(spec, period) {
+                const ticker = getTicker(spec.etfDetail.code);
+                const candles = ETF_DETAIL_K_PERIODS[period];
+                const path = candles ? 'fqkline/get' : period === 1 ? 'minute/query' : 'day/query';
+                const query = new URLSearchParams(candles ? { param: `${ticker},${candles[0]},,,120,qfq` } : { code: ticker });
+                try {
+                    const payload = await fetchJSONWithTimeout(`https://web.ifzq.gtimg.cn/appstock/app/${path}?${query}`, 4200);
+                    const data = payload?.data?.[ticker];
+                    const adjusted = candles && Array.isArray(data?.['qfq' + candles[0]]);
+                    const points = candles ? makeEtfDetailCandles(data?.['qfq' + candles[0]] || data?.[candles[0]] || []) :
+                        parseEtfDetailMinutes(payload, ticker, period);
+                    if (points.length) return { points, source: '腾讯行情', adjustment: candles ? adjusted ? '前复权' : '不复权' : '' };
+                } catch (error) {}
 
-            function openHoldingModal(code) {
-                const holdingData = HOLDING_DATA[code];
-                if (holdingRefreshTimer) {
-                    clearInterval(holdingRefreshTimer);
-                    holdingRefreshTimer = null;
-                }
-                currentHoldingCode = code;
-
-                const etfInfo = latestDataMap[code] || { name: code };
-                const titleName = etfInfo.name || code;
-
-                document.getElementById('etf-holding-title').textContent = `📊 ${titleName} (${code})`;
-                if (holdingData) {
-                    document.getElementById('etf-holding-subtitle').textContent =
-                        '前十大持仓 · 实时涨跌（数据基于公开季报，1秒刷新）';
+                const params = new URLSearchParams({ secid: spec.id, ut: 'fa5fd1943c7b386f172d6893dbbd1d0c',
+                    fields1: 'f1,f2,f3,f4,f5,f6,f8,f9,f10,f11,f12,f13',
+                    fields2: candles ? 'f51,f52,f53,f54,f55,f56' : 'f51,f52,f53,f54,f55,f56,f57,f58' });
+                if (candles) {
+                    params.set('klt', candles[1]);
+                    params.set('fqt', '1');
+                    params.set('lmt', '120');
+                    params.set('end', '20500101');
                 } else {
-                    document.getElementById('etf-holding-subtitle').textContent =
-                        '⚠️ 该ETF暂无前十大持仓数据（仅预置ETF有数据）';
+                    params.set('ndays', period);
+                    params.set('iscr', '0');
                 }
-                document.getElementById('etf-holding-modal').classList.add('active');
-                void renderHoldingTable(code);
-
-                if (holdingData) {
-                    holdingRefreshTimer = setInterval(() => {
-                        if (currentHoldingCode && document.getElementById('etf-holding-modal').classList.contains(
-                                'active')) {
-                            void renderHoldingTable(currentHoldingCode);
-                        }
-                    }, QUOTE_REFRESH_INTERVAL_MS);
-                }
+                const fallback = await fetchJSONWithTimeout(
+                    `https://push2his.eastmoney.com/api/qt/stock/${candles ? 'kline' : 'trends2'}/get?${params}`, 4300);
+                const data = fallback?.data;
+                const rows = (candles ? data?.klines : data?.trends)?.map(line => line.split(',')) || [];
+                let prior = NaN;
+                let priorDate = '';
+                const points = candles ? makeEtfDetailCandles(rows) : rows.flatMap(([time, , close, , , volume, , average]) => {
+                    if (!/^\d{4}-\d\d-\d\d (?:09:[3-5]\d|10:[0-5]\d|11:(?:[0-2]\d|30)|1[34]:[0-5]\d|15:00)$/.test(time) ||
+                        !(Number(close) > 0)) return [];
+                    const date = time.slice(0, 10);
+                    const direction = date === priorDate ? Number(close) - prior : NaN;
+                    prior = Number(close);
+                    priorDate = date;
+                    return [{ time, close: prior, volume: marketNumber(volume), average: Number(average) > 0 ? Number(average) : null, direction }];
+                });
+                if (!points.length) throw new Error('行情源暂无曲线');
+                return { points, source: '东方财富', adjustment: candles ? '前复权' : '' };
             }
 
-            async function renderHoldingTable(code) {
-                const tbody = document.getElementById('etf-holding-tbody');
-                const holdingData = HOLDING_DATA[code];
+            function etfDetailSize(value, digits = 2) {
+                if (!Number.isFinite(value)) return '—';
+                if (value >= 100000000) return (value / 100000000).toFixed(digits) + '亿';
+                if (value >= 10000) return (value / 10000).toFixed(digits) + '万';
+                return value.toLocaleString('zh-CN', { maximumFractionDigits: digits });
+            }
 
-                if (!holdingData) {
-                    tbody.innerHTML =
-                        `<tr><td colspan="5" style="text-align:center;padding:24px;color:#8c9aa8;">📭 暂无前十大持仓数据</td></tr>`;
+            function etfDetailPrice(value) {
+                return Number.isFinite(value) && value > 0 ? value.toFixed(3) : '—';
+            }
+
+            function renderEtfDetailQuote(spec) {
+                const detail = spec.etfDetail;
+                const { received, ...quote } = detail.quote || {};
+                const fund = detail.fund || {};
+                const timestamp = quote.time ? etfDetailClock.format(quote.time) : '';
+                const opened = isQuoteMarketOpen('CN');
+                const recent = quote.time && Date.now() - quote.time < 18000;
+                const timeText = [
+                    opened ? '交易时段' : '非交易时段', timestamp ? '报价 ' + timestamp + '（北京）' : '等待报价',
+                    opened && quote.time && !recent ? '报价时间较早' : '', detail.channels.quote?.failed ? '刷新失败' : ''
+                ].filter(Boolean).join(' · ');
+                const quoteDisplay = JSON.stringify([quote, fund, timeText]);
+                if (detail.quoteDisplay === quoteDisplay) return;
+                detail.quoteDisplay = quoteDisplay;
+                const price = document.getElementById('etf-detail-price');
+                const move = document.getElementById('etf-detail-move');
+                price.className = move.className = globalValueClass(quote.pct);
+                price.textContent = etfDetailPrice(quote.price);
+                const delta = Number.isFinite(quote.delta) ? (quote.delta > 0 ? '+' : '') + quote.delta.toFixed(3) : '—';
+                move.textContent = delta + ' / ' + formatMarketPct(quote.pct);
+                document.getElementById('etf-detail-time').textContent = timeText;
+                const priceCell = (label, value) => [label, etfDetailPrice(value), value > 0 && quote.prev > 0 ? value - quote.prev : NaN];
+                const grid = (id, entries) => {
+                    document.getElementById(id).innerHTML = entries.map(([name, value, color]) =>
+                        `<div><dt>${escapeHTML(name)}</dt><dd class="${globalValueClass(color)}">${escapeHTML(value)}</dd></div>`).join('');
+                };
+                grid('etf-detail-stats', [
+                    priceCell('昨收', quote.prev), priceCell('今开', quote.open), priceCell('最高', quote.high),
+                    priceCell('最低', quote.low), priceCell('均价', quote.average),
+                    ['成交量（手）', etfDetailSize(quote.lots)], ['成交额（元）', etfDetailSize(quote.amount)],
+                    ['量比', etfDetailSize(quote.ratio)], ['换手率', Number.isFinite(quote.turnover) ? quote.turnover.toFixed(2) + '%' : '—'],
+                    ['涨停 / 跌停价', etfDetailPrice(quote.upLimit) + ' / ' + etfDetailPrice(quote.downLimit)]
+                ]);
+                const netValue = marketNumber(fund.DWJZ) > 0 ? marketNumber(fund.DWJZ) : quote.nav;
+                const fundReturn = marketNumber(fund.SYL_1N);
+                grid('etf-detail-fund', [
+                    ['盘中参考净值（IOPV）', Number.isFinite(quote.iopv) ? quote.iopv.toFixed(4) : '—'],
+                    ['折溢价率', formatMarketPct(quote.premium), quote.premium],
+                    ['最新份额（份）', etfDetailSize(quote.shares)],
+                    ['单位净值' + (fund.FSRQ ? ' · ' + fund.FSRQ : ''), Number.isFinite(netValue) ? netValue.toFixed(4) : '—'],
+                    ['近一年收益', formatMarketPct(fundReturn), fundReturn],
+                    ['跟踪指数', [fund.INDEXNAME, fund.INDEXCODE].filter(Boolean).join(' · ') || '—']
+                ]);
+                const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && quote.prev > 0 ? cell.price - quote.prev : NaN)}">${etfDetailPrice(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
+                document.getElementById('etf-detail-order-book').innerHTML =
+                    ETF_DETAIL_BOOK_LEVELS.slice().reverse().map(number => levelRow('卖', number, quote.asks?.[number - 1])).join('') +
+                    ETF_DETAIL_BOOK_LEVELS.map(number => levelRow('买', number, quote.bids?.[number - 1])).join('');
+                renderEtfDetailTape(spec);
+            }
+
+            function renderEtfDetailTape(spec) {
+                const detail = spec.etfDetail;
+                const body = document.getElementById('etf-detail-tape');
+                body.innerHTML = detail.tape?.length ? detail.tape.slice(0, 12).map(trade =>
+                    `<tr><td>${trade.time}</td><td class="${globalValueClass(trade.price - detail.tapePrevClose)}">${etfDetailPrice(trade.price)}</td><td>${trade.volume.toLocaleString('zh-CN')}</td></tr>`).join('') :
+                    '<tr><td colspan="3">暂无成交明细</td></tr>';
+                document.getElementById('etf-detail-tape-status').textContent =
+                    detail.channels.tape?.failed ? detail.tape ? '刷新失败 · 保留上次返回' : '公开源暂未返回成交明细' :
+                    detail.tape ? '东方财富 · 最新可用记录' : '正在读取成交明细';
+            }
+
+            const etfDetailCandles = {
+                id: 'etfDetailCandles',
+                afterDatasetsDraw(chart, args, options) {
+                    const { ctx, chartArea, scales: { x, y } } = chart;
+                    const bars = options.bars;
+                    if (!bars?.length) return;
+                    const width = Math.min(11, (chartArea.width / bars.length) * 0.68);
+                    ctx.save();
+                    bars.forEach((bar, index) => {
+                        const center = x.getPixelForValue(index);
+                        const open = y.getPixelForValue(bar.open);
+                        const close = y.getPixelForValue(bar.close);
+                        ctx.strokeStyle = ctx.fillStyle = bar.direction > 0 ? '#b4232a' : bar.direction < 0 ? '#08734e' : '#66788e';
+                        ctx.beginPath();
+                        ctx.moveTo(center, y.getPixelForValue(bar.high));
+                        ctx.lineTo(center, y.getPixelForValue(bar.low));
+                        ctx.stroke();
+                        ctx.fillRect(center - width / 2, Math.min(open, close), width, Math.max(1, Math.abs(open - close)));
+                    });
+                    ctx.restore();
+                }
+            };
+
+            function destroyEtfDetailCharts(detail) {
+                detail?.charts.forEach(chart => chart.destroy());
+                if (detail) detail.charts = [];
+            }
+
+            function renderEtfDetailChart(spec) {
+                const detail = spec.etfDetail;
+                const entry = detail.series[spec.days];
+                const points = entry?.points || [];
+                const candle = spec.days < 0;
+                const failed = detail.channels['chart' + spec.days]?.failed;
+                const ready = points.length > 0 && typeof Chart === 'function';
+                const chartStatus = document.getElementById('etf-detail-chart-status');
+                chartStatus.textContent = entry ? [entry.source, entry.adjustment,
+                    '曲线截至 ' + points.at(-1).time, failed ? '刷新失败 · 保留上次曲线' : ''].filter(Boolean).join(' · ') : '';
+                const main = document.getElementById('etf-detail-chart-main');
+                const volumeBox = document.getElementById('etf-detail-volume-box');
+                const empty = document.getElementById('etf-detail-chart-empty');
+                main.hidden = volumeBox.hidden = !ready;
+                empty.hidden = ready;
+                if (!ready) {
+                    destroyEtfDetailCharts(detail);
+                    detail.chartDisplay = '';
+                    empty.textContent = points.length ? '图表组件未加载' : failed ? '公开源暂未返回曲线数据' : '正在读取曲线…';
                     return;
                 }
-
-                const stocks = holdingData.stocks || [];
-                const stockPrices = await fetchStockPrices(stocks.map(s => s.code));
-                if (currentHoldingCode !== code || !document.getElementById('etf-holding-modal').classList.contains('active')) return;
-                holdingStockPrices = { ...holdingStockPrices, ...stockPrices };
-
-                let html = '';
-                for (const stock of stocks) {
-                    const info = stockPrices[stock.code] || { price: 0, changePct: 0 };
-                    const price = info.price || 0;
-                    const change = info.changePct || 0;
-                    const changeClass = change > 0 ? 'up' : (change < 0 ? 'down' : '');
-                    const changeDisplay = (change !== 0) ? (change > 0 ? '+' : '') + change.toFixed(2) + '%' : '--';
-                    const priceDisplay = price > 0 ? price.toFixed(4) : '--';
-
-                    html += `<tr>
-                        <td><span class="stock-clickable">${escapeHTML(stock.code)}</span></td>
-                        <td>${escapeHTML(stock.name)}</td>
-                        <td>${stock.ratio.toFixed(2)}%</td>
-                        <td>${priceDisplay}</td>
-                        <td class="${changeClass}">${changeDisplay}</td>
-                    </tr>`;
+                const prev = !candle && spec.days === 1 && detail.quote?.prev && detail.quote.time &&
+                    getChinaDateString(new Date(detail.quote.time)) === points.at(-1).time.slice(0, 10) ? detail.quote.prev : null;
+                const display = JSON.stringify([spec.days, prev, points]);
+                if (detail.chartDisplay === display) return;
+                detail.chartDisplay = display;
+                destroyEtfDetailCharts(detail);
+                const labels = points.map(point => point.time);
+                const colors = points.map(point => point.direction < 0 ? '#198665' : point.direction > 0 ? '#cf4650' : '#9baabc');
+                const close = { label: candle ? '收盘' : '成交价', data: points.map(point => point.close),
+                    borderColor: candle ? 'transparent' : '#1c61b5', pointRadius: points.length === 1 ? 2 : 0, borderWidth: 1.6 };
+                const series = [close];
+                if (!candle && points.some(point => Number.isFinite(point.average))) {
+                    series.push({ label: '均价', data: points.map(point => point.average), borderColor: '#a76612', pointRadius: 0, borderWidth: 1.3 });
                 }
-                tbody.innerHTML = html;
+                if (prev) series.push({ label: '昨收', data: points.map(() => prev), borderColor: '#7a8799', borderDash: [4, 4], pointRadius: 0, borderWidth: 1 });
+                const x = show => ({ type: 'category', offset: true, display: show, ticks: { maxTicksLimit: 6, maxRotation: 0,
+                    callback: function(value) {
+                        const label = this.getLabelForValue(value);
+                        return candle ? label.slice(2) : spec.days === 1 ? label.slice(-5) : label.slice(5, 10) + ' ' + label.slice(-5);
+                    } } });
+                const chartOptions = { responsive: true, maintainAspectRatio: false, animation: false,
+                    interaction: { mode: 'index', intersect: false } };
+                const y = { ticks: { maxTicksLimit: 6, callback: etfDetailPrice } };
+                if (candle) {
+                    const low = Math.min(...points.map(point => point.low));
+                    const high = Math.max(...points.map(point => point.high));
+                    const padding = Math.max((high - low) * 0.04, 0.001);
+                    y.min = Math.max(0, low - padding);
+                    y.max = high + padding;
+                }
+                detail.charts.push(new Chart(document.getElementById('etf-detail-price-chart'), {
+                    type: 'line', data: { labels, datasets: series }, plugins: candle ? [etfDetailCandles] : [],
+                    options: { ...chartOptions, scales: { x: x(false), y }, plugins: {
+                        legend: { display: !candle, labels: { boxWidth: 12 } }, etfDetailCandles: { bars: points },
+                        tooltip: { callbacks: {
+                            label: item => {
+                                const point = points[item.dataIndex];
+                                if (candle) return [`开 ${etfDetailPrice(point.open)} · 收 ${etfDetailPrice(point.close)}`,
+                                    `高 ${etfDetailPrice(point.high)} · 低 ${etfDetailPrice(point.low)}`];
+                                const move = prev && item.datasetIndex === 0 ?
+                                    ' · ' + formatMarketPct((point.close / prev - 1) * 100) : '';
+                                return `${item.dataset.label} ${etfDetailPrice(item.parsed.y)}${move}`;
+                            },
+                            afterBody: items => items.length ? '成交量 ' + etfDetailSize(points[items[0].dataIndex].volume, 0) + ' 手' : ''
+                        } }
+                    } }
+                }));
+                detail.charts.push(new Chart(document.getElementById('etf-detail-volume-chart'), {
+                    type: 'bar', data: { labels, datasets: [{ label: '成交量（手）', data: points.map(point => point.volume),
+                        backgroundColor: colors, categoryPercentage: 0.96, barPercentage: 0.95 }] },
+                    options: { ...chartOptions, scales: { x: x(true), y: { ticks: { maxTicksLimit: 3, callback: value => etfDetailSize(value, 1) } } },
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => etfDetailSize(item.parsed.y, 0) + ' 手' } } } }
+                }));
             }
 
-            async function fetchStockPrices(codes) {
-                const result = {};
-                if (!codes || codes.length === 0) return result;
-                try {
-                    const tickers = codes.map(c => {
-                        if (c.startsWith('6') || c.startsWith('5')) return 'sh' + c;
-                        else return 'sz' + c;
+            function refreshEtfDetail(spec, force) {
+                const detail = spec.etfDetail;
+                const opened = isQuoteMarketOpen('CN');
+                const period = spec.days;
+                const interval = opened ? 1000 : 60000;
+                const request = (key, periodMs, read, accept, paint) => {
+                    const channel = detail.channels[key] ||= {};
+                    const now = Date.now();
+                    if (channel.busy || (!force && now - (channel.at || 0) < Math.max(periodMs, channel.failed ? 8000 : 0) - 50)) return;
+                    channel.at = now;
+                    channel.busy = true;
+                    void read().then(result => {
+                        if (activeQuoteChart !== spec) return;
+                        accept(result);
+                        channel.failed = false;
+                    }).catch(() => { channel.failed = true; }).finally(() => {
+                        channel.busy = false;
+                        if (activeQuoteChart === spec) paint(spec);
                     });
-                    const url = `https://qt.gtimg.cn/q=${tickers.join(',')}`;
-                    const response = await fetch(url, { cache: 'no-store' });
-                    if (response.ok) {
-                        const text = new TextDecoder('gbk').decode(await response.arrayBuffer());
-                        const lines = text.split('\n').filter(l => l.trim());
-                        for (const line of lines) {
-                            const match = line.match(/v_([^=]+)="([^"]*)"/);
-                            if (!match) continue;
-                            const ticker = match[1];
-                            const raw = match[2];
-                            const fields = raw.split('~');
-                            if (fields.length < 6) continue;
-                            let code = ticker.replace(/^sh|^sz/, '');
-                            const price = parseFloat(fields[3]) || 0;
-                            const prevClose = parseFloat(fields[4]) || 0;
-                            let changePct = parseFloat(fields[32]) || 0;
-                            if (changePct === 0 && price > 0 && prevClose > 0) {
-                                changePct = ((price - prevClose) / prevClose) * 100;
-                            }
-                            result[code] = { price, changePct, prevClose };
-                        }
-                    }
-                } catch (e) {}
-                for (const code of codes) {
-                    if (!result[code]) {
-                        result[code] = holdingStockPrices[code] || { price: 0, changePct: 0 };
-                    }
+                };
+                const batch = latestDataMap[detail.code]?.etfDetail;
+                const acceptQuote = quote => {
+                    const previous = detail.quote;
+                    if (quote && (!previous || (quote.time || 0) > (previous.time || 0) ||
+                        (quote.time === previous.time && quote.received >= previous.received))) detail.quote = quote;
+                };
+                acceptQuote(batch);
+                if (batch?.price && Date.now() - batch.received < interval * 1.5) {
+                    if (detail.channels.quote) detail.channels.quote.failed = false;
+                } else {
+                    request('quote', interval, async () => {
+                        const response = await fetch(`https://qt.gtimg.cn/q=${getTicker(detail.code)}`,
+                            { cache: 'no-store', signal: AbortSignal.timeout(4200) });
+                        if (!response.ok) throw new Error('报价未返回');
+                        const result = parseQuote(new TextDecoder('gbk').decode(await response.arrayBuffer()), detail.code)?.etfDetail;
+                        if (!result?.price) throw new Error('报价为空');
+                        return result;
+                    }, acceptQuote, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
                 }
-                return result;
+                request('fund', detail.fund ? 900000 : 60000, async () => {
+                    const params = new URLSearchParams({ FCODE: detail.code, deviceid: 'Wap', plat: 'Wap', product: 'EFund', version: '2.0.0' });
+                    const payload = await fetchJSONWithTimeout(`https://fundmobapi.eastmoney.com/FundMNewApi/FundMNBasicInformation?${params}`, 5000);
+                    if (String(payload?.Datas?.FCODE) !== detail.code) throw new Error('基金资料未返回');
+                    return payload.Datas;
+                }, fund => { detail.fund = fund; }, renderEtfDetailQuote);
+                request('tape', interval, async () => {
+                    const params = new URLSearchParams({ secid: spec.id, ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', pos: '-20',
+                        iscca: '0', fields1: 'f1,f2,f3,f4', fields2: 'f51,f52,f53,f54,f55' });
+                    const payload = await fetchJSONWithTimeout(`https://push2.eastmoney.com/api/qt/stock/details/get?${params}`, 4200);
+                    const data = payload?.data;
+                    if (String(data?.code) !== detail.code || !Array.isArray(data.details)) throw new Error('成交明细未返回');
+                    const tape = data.details.map(row => {
+                        const [time, price, volume] = row.split(',');
+                        return { time, price: marketNumber(price), volume: marketNumber(volume) };
+                    }).filter(trade => /^\d\d:\d\d:\d\d$/.test(trade.time) && trade.price > 0 && trade.volume > 0).reverse();
+                    return { tape, prevClose: marketNumber(data.prePrice) };
+                }, result => { detail.tape = result.tape; detail.tapePrevClose = result.prevClose; }, renderEtfDetailTape);
+                request('chart' + period, interval, () => fetchEtfDetailSeries(spec, period),
+                    result => { detail.series[period] = result; }, renderEtfDetailChart);
+                renderEtfDetailQuote(spec);
+                renderEtfDetailChart(spec);
             }
 
-            function startHoldingRefresh() {}
+            function openTrendModal(code, type) {
+                const item = type === 'index' ? INDEX_CODES.find(row => row.code === code) : holdings.find(row => row.code === code);
+                if (!item) return;
+                openQuoteTrend(type === 'index' ? CASH_INDEX_QUOTE_IDS[code] : getEastmoneySecId(code),
+                    latestDataMap[code]?.name || item.name || code);
+            }
+
+            function openQuoteTrend(id, name) {
+                if (!/^(?:\d+\.[\w.-]+|TV\.(?:RTY1|SOX1)|yield\.\d+)$/.test(id)) return;
+                const yieldChart = id.startsWith('yield.');
+                const period = document.getElementById('etf-popup-period');
+                period.value = '1';
+                const futureHistory = FUTURE_HISTORY_LINKS[id];
+                period.parentElement.hidden = yieldChart || Boolean(futureHistory);
+                const history = document.getElementById('etf-popup-future-history');
+                history.hidden = !futureHistory;
+                if (futureHistory) history.querySelector('a').href = futureHistory;
+                trendChart?.destroy();
+                trendChart = null;
+                destroyEtfDetailCharts(activeQuoteChart?.etfDetail);
+                const modal = document.getElementById('etf-trend-modal');
+                const detail = document.getElementById('etf-quote-detail');
+                const holding = /^[01]\.[15]\d{5}$/.test(id) && holdings.find(row => getEastmoneySecId(row.code) === id);
+                activeQuoteChart = { id, name, yieldChart, days: yieldChart ? 0 : 1, previousFocus: document.activeElement };
+                modal.classList.toggle('etf-detail-mode', Boolean(holding));
+                modal.querySelector('[data-simple-quote]').hidden = Boolean(holding);
+                detail.hidden = !holding;
+                if (holding) {
+                    const code = holding.code;
+                    const preferredName = latestDataMap[code]?.name;
+                    const label = preferredName && preferredName !== code ? preferredName : holding.name || name;
+                    activeQuoteChart.etfDetail = { code, charts: [], series: {}, channels: {} };
+                    document.getElementById('etf-trend-title').textContent = label === code ? code + ' · ETF 行情' : label + ' · ' + code;
+                    document.getElementById('etf-trend-subtitle').textContent = '持仓 ETF · 腾讯行情 / 东方财富';
+                    detail.querySelectorAll('[data-etf-detail-period]').forEach(item =>
+                        item.setAttribute('aria-pressed', String(item.dataset.etfDetailPeriod === '1')));
+                }
+                modal.classList.add('active');
+                modal.querySelector('.modal-box').scrollTop = 0;
+                document.getElementById('etf-trend-close').focus();
+                void refreshQuoteTrend(true);
+            }
+
+            function closeQuoteTrend() {
+                document.getElementById('etf-trend-modal').classList.remove('active');
+                destroyEtfDetailCharts(activeQuoteChart?.etfDetail);
+                trendChart?.destroy();
+                trendChart = null;
+                activeQuoteChart?.previousFocus?.focus();
+                activeQuoteChart = null;
+            }
+
+            function renderQuoteTrend(spec, entry) {
+                if (activeQuoteChart !== spec) return;
+                const { id, name, yieldChart, days } = spec;
+                const daily = yieldChart || days === -1;
+                const quote = quoteSnapshotForChart(id) || entry.quote;
+                if (!daily) appendPopupSample(id, quote);
+                const samples = quoteChartSamples.get(id) || [];
+                const sampled = !daily && !entry.points.length && samples.length > 0;
+                const points = sampled ? samples : entry.points;
+                const latest = points.at(-1);
+                const subtitle = document.getElementById('etf-trend-subtitle');
+                const format = value => Number.isFinite(value) ? value.toLocaleString('zh-CN', { maximumFractionDigits: 4 }) + (yieldChart ? '%' : '') : '—';
+                document.getElementById('etf-trend-title').textContent = `${name} · ${yieldChart ? '收益率日线' : daily ? '日线走势' : '分时走势'}`;
+                const source = yieldChart ? '美国财政部 · 官方日频' : sampled ? `${quote?.source || '公开行情'} · 报价采样（本页接收）`
+                    : FUTURE_SYMBOLS[id] ? 'TradingView · 延迟行情' : daily ? '东方财富 · 公开日线' : '东方财富 · 公开分时';
+                const time = quote?.at ? eventClock.format(quote.at) : quote?.received ? '接收 ' + eventClock.format(quote.received) : quote?.date;
+                const part = FUTURE_SYMBOLS[id] && quote?.delaySeconds ? ` · 约延迟 ${quote.delaySeconds / 60} 分钟` : '';
+                subtitle.textContent = source + part + (entry.cached || (entry.failed && !sampled && latest) ? ' · 上次数据' : '') +
+                    (time ? ` · ${time}` : latest ? ` · 最新曲线点 ${latest.time}` : entry.failed ? ' · 暂无曲线数据' : ' · 正在读取…');
+                document.getElementById('trend-open').textContent = yieldChart ? '—' : format(quote?.open);
+                document.getElementById('trend-latest').textContent = format(quote?.price ?? latest?.value);
+                const changeEl = document.getElementById('trend-change');
+                changeEl.textContent = yieldChart ? treasuryBasisPoints(Math.round(quote?.change)) : formatMarketPct(quote?.change);
+                changeEl.className = globalValueClass(quote?.change);
+                document.getElementById('etf-trend-count').textContent = points.length;
+                const note = document.getElementById('etf-popup-empty');
+                const box = document.getElementById('etf-popup-chart-box');
+                box.hidden = !points.length || typeof Chart !== 'function';
+                note.hidden = !box.hidden;
+                if (box.hidden) {
+                    note.textContent = points.length ? '图表组件暂不可用' : entry.failed ? '行情源暂未返回有效曲线' : '正在读取曲线…';
+                    trendChart?.destroy();
+                    trendChart = null;
+                    return;
+                }
+                const color = quote?.change < 0 ? '#08734e' : '#b4232a';
+                const visible = compactTrendPoints(points, 0, points.length - 1);
+                const data = { labels: visible.map(point => point.time), datasets: [{ label: name, data: visible.map(point => point.value),
+                    borderColor: color, borderWidth: 1.6, pointRadius: visible.length <= 2 ? 3 : 0 }] };
+                if (trendChart) {
+                    trendChart.data = data;
+                    trendChart.update('none');
+                    return;
+                }
+                trendChart = new Chart(document.getElementById('etf-trend-chart'), { type: 'line', data,
+                    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+                        scales: { x: { ticks: { maxTicksLimit: 6, maxRotation: 0 } }, y: { ticks: { maxTicksLimit: 5 } } },
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => format(item.parsed.y) } } } } });
+            }
+
+            async function refreshQuoteTrend(force = false) {
+                const spec = activeQuoteChart;
+                if (!spec || document.hidden) return;
+                if (spec.etfDetail) {
+                    refreshEtfDetail(spec, force);
+                    return;
+                }
+                const { id, days, yieldChart } = spec;
+                const daily = yieldChart || days === -1;
+                const entry = quoteChartCacheEntry(id, days);
+                renderQuoteTrend(spec, entry);
+                if (FUTURE_SYMBOLS[id] || entry.busy) return;
+                const interval = daily ? 900000 : Math.max(quoteInterval([id]), entry.failed ? 8000 : 0);
+                if (!force && Date.now() - entry.attempt < interval - 50) return;
+                entry.attempt = Date.now();
+                entry.busy = true;
+                try {
+                    let points;
+                    if (yieldChart) {
+                        const index = Number(id.split('.')[1]);
+                        const year = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format());
+                        const rows = await fetchTreasuryYieldYear(year);
+                        points = rows.filter(row => Number.isFinite(row.rates[index])).slice(0, 120).reverse()
+                            .map(row => ({ time: row.date, value: row.rates[index] }));
+                    } else if (daily) {
+                        const code = id.slice(id.indexOf('.') + 1);
+                        if (/^[0156]\./.test(id) && holdings.some(item => item.code === code)) {
+                            const history = publicHistoryMap[code]?.bars?.length ? publicHistoryMap[code] : await fetchPublicHistory(code);
+                            points = (history?.bars || []).slice(-20).map(row => ({ time: row.date, value: row.close }));
+                        } else {
+                            points = (await fetchGlobalDailyPoints(id)).slice(-20);
+                        }
+                    } else {
+                        points = await fetchMarketTrendPoints(id, days);
+                    }
+                    if (!points.length || entry.points.at(-1)?.time > points.at(-1).time) throw new Error('分时数据不可用');
+                    entry.points = points;
+                    entry.cached = entry.failed = false;
+                    if (days === 5) saveMinuteSeries(id, points);
+                } catch (error) {
+                    entry.failed = true;
+                    if (!daily && !quoteSnapshotForChart(id) && !entry.points.length) {
+                        try {
+                            const params = new URLSearchParams({ secid: id, fields: 'f43,f46,f57,f86,f169,f170', fltt: '2',
+                                ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
+                            const payload = await fetchJSONWithTimeout('https://push2.eastmoney.com/api/qt/stock/get?' + params, 3500);
+                            const data = payload?.data;
+                            if (payload?.rc === 0 && data?.f57 === id.slice(id.indexOf('.') + 1) && Number.isFinite(marketNumber(data.f43))) {
+                                const price = marketNumber(data.f43);
+                                const received = entry.quote?.price === price ? entry.quote.received : Date.now();
+                                entry.quote = { price, at: normalizeQuoteTime(data.f86), received, open: marketNumber(data.f46),
+                                    change: marketNumber(data.f170), source: '东方财富' };
+                            }
+                        } catch (error) {}
+                    }
+                } finally {
+                    entry.busy = false;
+                    if (activeQuoteChart?.id === id && activeQuoteChart.days === days) renderQuoteTrend(activeQuoteChart, entry);
+                }
+            }
+
+            const FUND_DISCLOSURE_CACHE = 'etf_fund_disclosures_v1:';
+            const fundDisclosures = new Map();
+            let activeFundHoldings = null;
+
+            function getFundDisclosure(code) {
+                if (!fundDisclosures.has(code)) {
+                    let saved = null;
+                    try {
+                        const cached = JSON.parse(localStorage.getItem(FUND_DISCLOSURE_CACHE + code));
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(cached?.date || '') && Array.isArray(cached.stocks)) {
+                            saved = { ...cached, source: cached.source === '同花顺' ? '同花顺' : '天天基金' };
+                        }
+                    } catch (error) {}
+                    fundDisclosures.set(code, { snapshot: saved, promise: null });
+                }
+                return fundDisclosures.get(code);
+            }
+
+            async function readTiantianFundDisclosure(code) {
+                const query = new URLSearchParams({ FCODE: code, deviceid: 'Wap', plat: 'Wap', product: 'EFund', version: '2.0.0' });
+                const url = 'https://fundmobapi.eastmoney.com/FundMNewApi/FundMNInverstPosition?' + query;
+                const payload = await fetchJSONWithTimeout(url, 8000);
+                const date = String(payload?.Expansion || '');
+                const rows = payload?.Datas?.fundStocks;
+                if (payload?.Success !== true || !Array.isArray(rows) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('天天基金披露暂不可用');
+                const stocks = rows.map(row => ({ code: String(row.GPDM || '').trim().toUpperCase(),
+                    name: String(row.GPJC || '').trim(), ratio: marketNumber(String(row.JZBL ?? '').replace(/%$/, '')),
+                    exchange: String(row.NEWTEXCH ?? ''), legacyExchange: String(row.TEXCH ?? '')
+                })).filter(row => row.code && row.name);
+                if (rows.length && !stocks.length) throw new Error('天天基金持仓格式无法识别');
+                return { date, stocks, source: '天天基金' };
+            }
+
+            function fundBackupURL(code) {
+                return `https://basic.10jqka.com.cn/${code}/asset.html`;
+            }
+
+            async function readTonghuashunFundDisclosure(code) {
+                const url = fundBackupURL(code) + (location.protocol === 'file:' ? '?view=holdings' : '');
+                const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+                if (!response.ok) throw new Error('同花顺披露暂不可用');
+                const html = new TextDecoder('gbk').decode(await response.arrayBuffer());
+                const page = document.createElement('template');
+                page.innerHTML = html;
+                if (page.content.querySelector('#codeHide')?.getAttribute('value') !== code) throw new Error('同花顺基金代码不匹配');
+                const module = page.content.querySelector('a[name="navHold"]')?.closest('.module');
+                if (!module) {
+                    const asset = page.content.querySelector('a[name="navAssetData"]')?.closest('.module');
+                    const date = asset?.querySelector('.note')?.textContent.match(/报告期[：:]\s*(\d{4}-\d{2}-\d{2})/)?.[1];
+                    const stocks = Array.from(asset?.querySelectorAll('table.table-data tr') || []).find(row => row.cells[0]?.textContent.trim() === '股票');
+                    if (date && stocks?.cells[2]?.textContent.trim().match(/^0(?:\.0+)?%$/)) return { date, stocks: [], source: '同花顺' };
+                    throw new Error('同花顺暂未提供股票持仓表');
+                }
+                const date = module.querySelector('.tab-up .over')?.textContent.trim();
+                const table = module.querySelector('table.table-data');
+                const headers = Array.from(table?.rows[0]?.cells || [], cell => cell.textContent.trim());
+                const nameCol = headers.indexOf('股票名称');
+                const codeCol = headers.indexOf('股票代码');
+                const ratioCol = headers.findIndex(label => label.includes('占净值') || label.includes('占基金净值'));
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || Math.min(nameCol, codeCol, ratioCol) < 0) throw new Error('同花顺持仓格式无法识别');
+                const qdii = /\bQDII\b/i.test(page.content.querySelector('#nameHide')?.value || '');
+                const stocks = Array.from(table.rows).slice(1).flatMap(row => {
+                    const raw = row.cells[codeCol]?.textContent.trim().toUpperCase();
+                    const name = row.cells[nameCol]?.textContent.trim();
+                    const ratio = marketNumber(row.cells[ratioCol]?.textContent.trim().replace(/%$/, ''));
+                    if (!raw || !name) return [];
+                    const code = raw.replace(/\s+(US|HK)$/, '');
+                    let exchange = '', legacyExchange = '';
+                    if (!qdii && /^[569]\d{5}$/.test(raw)) exchange = '1';
+                    else if (!qdii && /^[013]\d{5}$/.test(raw)) exchange = '0';
+                    else if (/^\d{5}(?:\s+HK)?$/.test(raw)) exchange = '116';
+                    else if (/\s+US$/.test(raw)) legacyExchange = '7';
+                    return [{ code, name, ratio, exchange, legacyExchange }];
+                });
+                if (!stocks.length) throw new Error('同花顺未返回可用持仓');
+                return { date, stocks, source: '同花顺' };
+            }
+
+            function loadFundDisclosure(code) {
+                const entry = getFundDisclosure(code);
+                if (entry.promise) return entry.promise;
+                const accept = snapshot => {
+                    const stockList = [...new Map(snapshot.stocks.map(stock => [stock.code, stock])).values()]
+                        .sort((a, b) => (b.ratio || 0) - (a.ratio || 0)).slice(0, 10);
+                    const previous = entry.snapshot;
+                    if (previous?.date > snapshot.date) throw new Error('披露日期比已保存的数据早');
+                    if (previous?.date === snapshot.date) {
+                        if (!stockList.length && previous.stocks.length) throw new Error('同报告期未返回已有持仓');
+                        if (snapshot.source === '同花顺' && previous.source === '天天基金' && previous.stocks.length >= stockList.length) return previous;
+                    }
+                    entry.snapshot = { ...snapshot, stocks: stockList };
+                    try { localStorage.setItem(FUND_DISCLOSURE_CACHE + code, JSON.stringify(entry.snapshot)); } catch (error) {}
+                    const view = activeFundHoldings;
+                    if (view?.code === code) {
+                        view.disclosureFailed = false;
+                        applyFundDisclosure(view, entry.snapshot);
+                        void refreshFundStockQuotes(true);
+                    }
+                    return entry.snapshot;
+                };
+                entry.promise = Promise.allSettled([readTiantianFundDisclosure(code).then(accept), readTonghuashunFundDisclosure(code).then(accept)])
+                    .then(results => {
+                        if (results.every(result => result.status === 'rejected')) throw new Error('两个披露来源均暂不可用');
+                        return entry.snapshot;
+                    }).finally(() => { entry.promise = null; });
+                return entry.promise;
+            }
+
+
+            function fundStockInstrument(stock) {
+                const { code, exchange, legacyExchange } = stock;
+                if (/^\d{6}$/.test(code)) {
+                    if (exchange === '1' || legacyExchange === '1') return { ticker: 'sh' + code, id: '1.' + code, market: 'CN' };
+                    if (exchange === '0' || legacyExchange === '2') return { ticker: 'sz' + code, id: '0.' + code, market: 'CN' };
+                }
+                if (/^\d{1,5}$/.test(code) && (exchange === '116' || legacyExchange === '5')) {
+                    const symbol = code.padStart(5, '0');
+                    return { ticker: 'hk' + symbol, id: '116.' + symbol, market: 'HK' };
+                }
+                if (/^[A-Z][A-Z0-9]*(?:[.-][A-Z])?$/.test(code) && (/^10[567]$/.test(exchange) || legacyExchange === '7')) {
+                    return { ticker: 'us' + code.replace('-', '.'), id: /^10[567]$/.test(exchange) ? `${exchange}.${code}` : '', market: 'NY' };
+                }
+                return null;
+            }
+
+            function fundStockQuoteTime(raw, market) {
+                const text = String(raw || '').replace(/\D/g, '');
+                if (!/^\d{14}$/.test(text)) return null;
+                const iso = `${text.slice(0,4)}-${text.slice(4,6)}-${text.slice(6,8)}T${text.slice(8,10)}:${text.slice(10,12)}:${text.slice(12,14)}`;
+                if (market !== 'NY') return Date.parse(iso + '+08:00');
+                const guess = Date.parse(iso + 'Z');
+                const formatter = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' });
+                const offset = formatter.formatToParts(guess).find(part => part.type === 'timeZoneName')?.value.slice(3);
+                return offset ? Date.parse(iso + offset) : null;
+            }
+
+            async function fetchFundStockPrices(instruments) {
+                const tickers = new Map(instruments.map(item => [item.ticker, item]));
+                const response = await fetch('https://qt.gtimg.cn/q=' + [...tickers.keys()].join(','), {
+                    cache: 'no-store', signal: AbortSignal.timeout(5000)
+                });
+                if (!response.ok) throw new Error('个股行情请求失败');
+                const body = new TextDecoder('gbk').decode(await response.arrayBuffer());
+                const quotes = new Map();
+                for (const match of body.matchAll(/v_([^=\s]+)="([^"]*)"/g)) {
+                    const instrument = tickers.get(match[1]);
+                    if (!instrument) continue;
+                    const parsed = parseQuote(match[0]);
+                    if (!(parsed?.price > 0)) continue;
+                    const fields = match[2].split('~');
+                    const change = marketNumber(fields[32]);
+                    const at = fundStockQuoteTime(fields[30], instrument.market);
+                    quotes.set(instrument.ticker, { ...parsed, at, change: Number.isFinite(change) ? change :
+                        parsed.prevClose > 0 ? (parsed.price / parsed.prevClose - 1) * 100 : NaN });
+                }
+                if (!quotes.size) throw new Error('本次未返回个股行情');
+                return quotes;
+            }
+
+            function renderFundDisclosure(view) {
+                if (activeFundHoldings !== view) return;
+                const { snapshot } = view;
+                const tbody = document.getElementById('etf-holding-tbody');
+                const subtitle = document.getElementById('etf-holding-subtitle');
+                if (!snapshot) {
+                    subtitle.textContent = view.disclosureFailed ? '披露来源暂未返回数据' : '正在查询该基金的最新持仓披露…';
+                    tbody.innerHTML = `<tr><td colspan="6">${view.disclosureFailed ? '窗口打开时会自动重试，也可查看披露原页。' : '正在向天天基金和同花顺查询…'}</td></tr>`;
+                    return;
+                }
+                subtitle.textContent = `${snapshot.source} · 持仓披露截至 ${snapshot.date}` +
+                    (view.disclosureFailed ? ' · 显示已保存的披露' : '') + (view.quoteFailed ? ' · 行情更新失败' : '');
+                if (!snapshot.stocks.length) {
+                    tbody.innerHTML = '<tr><td colspan="6">该报告期未披露股票持仓。</td></tr>';
+                    return;
+                }
+                if (view.rendered !== snapshot) {
+                    tbody.innerHTML = snapshot.stocks.map((stock, i) => {
+                        const instrument = view.instruments[i];
+                        const cell = value => instrument?.id ? marketTrendButton(instrument.id, value) : escapeHTML(value);
+                        return `<tr><td>${cell(stock.code)}</td><td>${cell(stock.name)}</td><td>${Number.isFinite(stock.ratio) ? stock.ratio.toFixed(2) + '%' : '—'}</td><td></td><td></td><td></td></tr>`;
+                    }).join('');
+                    view.rendered = snapshot;
+                }
+                view.instruments.forEach((instrument, index) => {
+                    const quote = view.quotes.get(instrument?.ticker);
+                    const cells = tbody.rows[index].cells;
+                    cells[3].textContent = quote ? quote.price.toLocaleString('zh-CN', { maximumFractionDigits: 4 }) : '—';
+                    cells[4].textContent = formatMarketPct(quote?.change);
+                    cells[4].className = globalValueClass(quote?.change);
+                    cells[5].textContent = quote?.at ? eventClock.format(quote.at) : quote ? '时间未提供' : instrument ? '等候报价' : '暂无已识别的行情市场';
+                });
+            }
+
+            function applyFundDisclosure(view, snapshot) {
+                view.snapshot = snapshot;
+                view.instruments = (snapshot?.stocks || []).map(fundStockInstrument);
+                view.quoteAttempt = 0;
+                renderFundDisclosure(view);
+            }
+
+            async function refreshFundDisclosure(view) {
+                if (!view || view.disclosureBusy) return;
+                view.disclosureBusy = true;
+                const button = document.getElementById('etf-holding-reload');
+                button.disabled = true;
+                try {
+                    const snapshot = await loadFundDisclosure(view.code);
+                    if (activeFundHoldings !== view) return;
+                    view.disclosureFailed = false;
+                    view.disclosureFailures = 0;
+                    view.disclosureRetryAt = 0;
+                    if (snapshot !== view.snapshot) {
+                        applyFundDisclosure(view, snapshot);
+                        void refreshFundStockQuotes(true);
+                    } else renderFundDisclosure(view);
+                } catch (error) {
+                    if (activeFundHoldings !== view) return;
+                    view.disclosureFailed = true;
+                    view.disclosureFailures++;
+                    view.disclosureRetryAt = Date.now() + Math.min(120000, 15000 * 2 ** (view.disclosureFailures - 1));
+                    renderFundDisclosure(view);
+                } finally {
+                    view.disclosureBusy = false;
+                    if (activeFundHoldings === view) button.disabled = false;
+                }
+            }
+
+            async function refreshFundStockQuotes(force = false) {
+                const view = activeFundHoldings;
+                if (!view?.snapshot || view.quoteBusy || (!force && document.hidden)) return;
+                const instruments = view.instruments.filter(Boolean);
+                if (!instruments.length) return;
+                const interval = instruments.some(item => isQuoteMarketOpen(item.market)) ? (view.quoteFailed ? 8000 : QUOTE_REFRESH_INTERVAL_MS) : 60000;
+                if (!force && Date.now() - view.quoteAttempt < interval - 50) return;
+                view.quoteBusy = true;
+                view.quoteAttempt = Date.now();
+                try {
+                    for (const [ticker, quote] of await fetchFundStockPrices(instruments)) {
+                        const previous = view.quotes.get(ticker);
+                        if (!previous?.at || (quote.at && quote.at >= previous.at)) view.quotes.set(ticker, quote);
+                    }
+                    view.quoteFailed = false;
+                } catch (error) {
+                    view.quoteFailed = true;
+                } finally {
+                    view.quoteBusy = false;
+                    renderFundDisclosure(view);
+                }
+            }
+
+            function openHoldingModal(code) {
+                if (!/^\d{6}$/.test(code)) return;
+                const view = { code, quotes: new Map(), quoteAttempt: 0, disclosureFailures: 0, disclosureRetryAt: 0 };
+                activeFundHoldings = view;
+                document.getElementById('etf-holding-title').textContent = `${latestDataMap[code]?.name || code} · 前十大持仓`;
+                document.getElementById('etf-holding-link').href = fundBackupURL(code);
+                document.getElementById('etf-holding-modal').classList.add('active');
+                applyFundDisclosure(view, getFundDisclosure(code).snapshot);
+                void refreshFundStockQuotes(true);
+                void refreshFundDisclosure(view);
+            }
+
+            function closeHoldingModal() {
+                activeFundHoldings = null;
+                document.getElementById('etf-holding-modal').classList.remove('active');
+            }
+
 
             let editField = null;
             let editCode = null;
@@ -10699,11 +11408,14 @@
                     if (fields.length > 8) result.high = parseFloat(fields[8]) || 0;
                     if (fields.length > 9) result.low = parseFloat(fields[9]) || 0;
                     if (fields.length > 32) result.changePct = parseFloat(fields[32]) || 0;
+                    const stamp = fields[30]?.replace(/[^0-9]/g, '');
+                    if (/^\d{14}$/.test(stamp)) result.quoteAt = Date.parse(`${stamp.slice(0,4)}-${stamp.slice(4,6)}-${stamp.slice(6,8)}T${stamp.slice(8,10)}:${stamp.slice(10,12)}:${stamp.slice(12,14)}+08:00`);
                     if (result.changePct === 0 && result.price > 0 && result.prevClose > 0) {
                         result.changePct = ((result.price - result.prevClose) / result.prevClose) * 100;
                     }
                     if (result.name) result.name = result.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '').trim() || result.name;
 
+                    if (/^[15]\d{5}$/.test(code) && fields[2] === code) result.etfDetail = parseEtfDetailQuote(fields, result);
                     return result;
                 } catch (e) { return null; }
             }
@@ -10718,6 +11430,31 @@
                 } catch (e) { return 0; }
             }
 
+            let quoteHistoriesPending = false;
+            let quoteHistoriesKey = '';
+            let quoteHistoriesAttempt = 0;
+
+            function updateDisplayedQuoteHistories() {
+                const codes = holdings.map(item => item.code);
+                const key = codes.join(',');
+                if (quoteHistoriesPending || (key === quoteHistoriesKey && Date.now() - quoteHistoriesAttempt < 60000)) return;
+                quoteHistoriesPending = true;
+                quoteHistoriesKey = key;
+                quoteHistoriesAttempt = Date.now();
+                void fetchPublicHistoryBatch(codes).then(history => {
+                    publicHistoryMap = history;
+                    for (const [code, entry] of Object.entries(history)) {
+                        const quote = latestDataMap[code];
+                        if (!quote || !entry?.bars?.length) continue;
+                        Object.assign(quote, calculatePeriodMetrics(entry.bars, quote.price), {
+                            historySource: entry.source, historyStale: Boolean(entry.stale), historyCached: entry.source === 'cache',
+                            historyFetchedAt: entry.fetchedAt || 0, historyCacheDate: entry.cacheDate || ''
+                        });
+                    }
+                    if (!editModalOpen && !isETFCollapsed) renderETFTable(latestDataMap);
+                }).catch(() => {}).finally(() => { quoteHistoriesPending = false; });
+            }
+
             async function fetchETFData() {
                 if (isFetching) return;
                 if (editModalOpen) return;
@@ -10730,11 +11467,11 @@
                 if (historyStatus) historyStatus.textContent = '多周期统计：正在读取公开日K数据…';
                 try {
                     const etfTickers = holdings.map(item => getTicker(item.code));
-                    const indexTickers = INDEX_CODES.map(idx => idx.code);
+                    const indexTickers = INDEX_CODES.filter(idx => idx.region !== 'KR').map(idx => idx.code);
                     const marketSummaryTickers = ['s_sh000001', 's_sz399001'];
                     const allTickers = [...etfTickers, ...indexTickers, ...marketSummaryTickers];
                     const url = `https://qt.gtimg.cn/q=${allTickers.join(',')}`;
-                    const resp = await fetch(url);
+                    const resp = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
                     if (!resp.ok) throw new Error(`行情请求失败（状态码${resp.status}）`);
                     const buffer = await resp.arrayBuffer();
                     const text = new TextDecoder('gbk').decode(buffer);
@@ -10745,7 +11482,7 @@
                         if (match) rawData[match[1]] = `v_${match[1]}="${match[2]}"`;
                     }
 
-                    publicHistoryMap = await fetchPublicHistoryBatch(holdings.map(item => item.code));
+                    updateDisplayedQuoteHistories();
 
                     const parsedMap = {};
                     for (const item of holdings) {
@@ -10776,19 +11513,6 @@
                             parsed.historyCacheDate = history.cacheDate || '';
                         }
                         parsedMap[code] = parsed;
-                        if (parsed && parsed.price > 0) {
-                            const prevClose = parsed.prevClose || 0;
-                            const openPrice = parsed.open || prevClose || parsed.price;
-                            let data = intradayDataCache[code];
-                            if (!data || data.length === 0) {
-                                data = generateIntradayData(code, parsed.price, prevClose, openPrice);
-                                intradayDataCache[code] = data;
-                            } else {
-                                if (data.length > 0) {
-                                    data[data.length - 1].price = parseFloat(parsed.price.toFixed(4));
-                                }
-                            }
-                        }
                     }
                     latestDataMap = parsedMap;
                     etfRealFloatLastQuoteAt = Date.now();
@@ -10844,20 +11568,11 @@
                             amount: amount,
                             changePct: changePct,
                             prevClose: prevClose,
+                            open: parsed?.open,
+                            quoteAt: parsed?.quoteAt,
                             region: idx.region
                         };
                         indexMap[idx.code] = obj;
-                        if (price > 0) {
-                            let data = intradayDataCache[idx.code];
-                            if (!data || data.length === 0) {
-                                data = generateIntradayData(idx.code, price, prevClose, price);
-                                intradayDataCache[idx.code] = data;
-                            } else {
-                                if (data.length > 0) {
-                                    data[data.length - 1].price = parseFloat(price.toFixed(4));
-                                }
-                            }
-                        }
                     }
                     indexDataMap = indexMap;
                     marketTurnoverMap = {
@@ -10889,7 +11604,7 @@
                         maybeShowAIAlert();
                     }
 
-                    updateTrendChartIfOpen();
+                    if (activeQuoteChart) void refreshQuoteTrend();
 
                     document.getElementById('etf-update-time').textContent = `更新于：${new Date().toLocaleString('zh-CN')}`;
                     document.getElementById('etf-index-update-time').textContent = new Date().toLocaleString('zh-CN', {
@@ -10961,7 +11676,7 @@
 
                     html += `
                         <div class="index-item" data-code="${idx.code}">
-                            <span class="idx-name">${idx.name}</span>
+                            ${marketTrendButton(CASH_INDEX_QUOTE_IDS[idx.code], idx.name, 'idx-name')}
                             <span class="idx-price">${priceDisplay}</span>
                             <span class="idx-change ${changeClass}">${changeDisplay}</span>
                             <span class="idx-turnover">成交额 ${turnoverDisplay}</span>
@@ -10969,6 +11684,7 @@
                     `;
                 }
                 grid.innerHTML = html;
+                syncMainKospiQuote();
 
                 const totalEl = document.getElementById('etf-total-turnover');
                 if (totalEl) {
@@ -11102,14 +11818,15 @@
                 document.getElementById(id).textContent = `${value} ${unit}`;
             }
 
-            async function updateMarketPanel(key, force, load, render, interval = 30000) {
+            async function updateMarketPanel(key, force, load, render) {
                 if (isETFCollapsed) return;
                 const state = marketStatus[key] || (marketStatus[key] = { attemptedAt: 0, dataAt: '' });
-                if (state.pending || (!force && Date.now() - state.attemptedAt < interval - 25)) return;
+                const interval = isQuoteMarketOpen('CN') ? (state.failed ? 8000 : QUOTE_REFRESH_INTERVAL_MS) : 30000;
+                if (state.pending || (!force && Date.now() - state.attemptedAt < interval - 50)) return;
                 const label = document.getElementById(key);
                 state.pending = true;
                 state.attemptedAt = Date.now();
-                label.textContent = '更新中…';
+                if (!state.dataAt) label.textContent = '更新中…';
                 try {
                     const snapshot = await load();
                     if (snapshot.partial && state.dataAt && !state.partial && (!snapshot.date || snapshot.date === state.date)) {
@@ -11119,9 +11836,11 @@
                     state.dataAt = marketClock();
                     state.capturedAt = Date.now();
                     state.partial = Boolean(snapshot.partial);
+                    state.failed = false;
                     state.date = snapshot.date;
                     label.textContent = state.dataAt + (snapshot.partial ? ' · 部分数据' : ' · 已更新') + (snapshot.delayed ? ' · 备用行情' : '');
                 } catch {
+                    state.failed = true;
                     label.textContent = state.dataAt ? `更新失败 · 上次 ${state.dataAt}` : '数据暂不可用 · 可手动刷新';
                     if (!state.dataAt) {
                         label.closest('.sector-monitor, .stock-flow-monitor')?.querySelectorAll('.market-scroll').forEach(el => {
@@ -11191,7 +11910,7 @@
             const globalMarket = {
                 treasury: [], treasuryYears: new Map(), quotes: {}, selected: '101.GC00Y', trends: new Map(), daily: new Map(),
                 windows: new Map(), trendMode: 'minute', chart: null,
-                channels: { treasury: { attempt: null, pending: false }, quotes: { attempt: null, pending: false } }
+                channels: { treasury: { attempt: null, pending: false } }
             };
 
             function parseTreasuryYieldCsv(csv) {
@@ -11236,33 +11955,6 @@
                 return rows;
             }
 
-            function parseCommodityQuotes(payload) {
-                if (payload?.rc !== 0 || !payload.data?.diff) throw new Error('没有可用期货报价');
-                const result = {};
-                for (const row of Object.values(payload.data.diff)) {
-                    if (!row) continue;
-                    const id = `${row.f13}.${row.f12}`;
-                    const price = marketNumber(row.f2);
-                    if (!GLOBAL_QUOTE_ASSETS.some(contract => contract.id === id) || !Number.isFinite(price)) continue;
-                    const timestamp = marketNumber(row.f124);
-                    const time = timestamp > 1e12 ? timestamp : timestamp * 1000;
-                    result[id] = { price, pct: marketNumber(row.f3), low: marketNumber(row.f16), high: marketNumber(row.f15),
-                        time: Number.isFinite(time) && time > 0 && time < Date.now() + 300000 ? time : null };
-                }
-                if (!Object.keys(result).length) throw new Error('没有可用期货报价');
-                return result;
-            }
-
-            async function fetchCommodityQuotes() {
-                const params = new URLSearchParams({
-                    secids: GLOBAL_QUOTE_ASSETS.map(contract => contract.id).join(','),
-                    fields: 'f2,f3,f12,f13,f15,f16,f124', fltt: '2', invt: '2', np: '1',
-                    ut: 'fa5fd1943c7b386f172d6893dbbd1d0c'
-                });
-                const data = await requestMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + params);
-                return parseCommodityQuotes(data);
-            }
-
             function globalValueClass(value) {
                 return value > 0 ? 'global-rise' : value < 0 ? 'global-fall' : '';
             }
@@ -11277,13 +11969,14 @@
                     const current = latest?.rates[index];
                     const prior = previous?.rates[index];
                     const delta = Number.isFinite(current) && Number.isFinite(prior) ? Math.round((current - prior) * 100) : NaN;
-                    return `<tr><th scope="row">${name}</th><td>${Number.isFinite(current) ? current.toFixed(2) + '%' : '—'}</td>
-                        <td class="${globalValueClass(delta)}">${treasuryBasisPoints(delta)}</td></tr>`;
+                    return `<tr><th scope="row">${marketTrendButton('yield.' + index, '美债 ' + name)}</th><td>${Number.isFinite(current) ? current.toFixed(2) + '%' : '—'}</td>
+                        <td class="${globalValueClass(delta)}">${treasuryBasisPoints(delta)}</td><td>${marketSessionBadge('yield.' + index)}</td><td>${Number.isFinite(current) ? latest.date : '—'}</td></tr>`;
                 }).join('');
                 const ten = latest?.rates[TREASURY_MATURITIES.findIndex(([, code]) => code === '10 yr')];
                 const two = latest?.rates[TREASURY_MATURITIES.findIndex(([, code]) => code === '2 yr')];
                 const spread = Number.isFinite(ten) && Number.isFinite(two) ? Math.round((ten - two) * 100) : NaN;
                 document.getElementById('etf-treasury-spread').textContent = `10年－2年利差 ${treasuryBasisPoints(spread)}`;
+                renderMarketSessionBadges();
             }
 
             function renderCommodityQuotes() {
@@ -11296,17 +11989,22 @@
                     row.cells[2].className = globalValueClass(quote?.pct);
                     row.cells[3].textContent = Number.isFinite(quote?.low) || Number.isFinite(quote?.high)
                         ? `${price(quote.low)} ～ ${price(quote.high)}` : '—';
-                    row.cells[4].textContent = Number.isFinite(quote?.time)
-                        ? new Date(quote.time).toLocaleString('zh-CN', {
-                            timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit',
-                            minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-                        }) : '—';
+                    row.cells[5].textContent = formatMarketQuoteStamp(quote);
                 });
+                renderMarketSessionBadges();
+            }
+
+            function formatMarketQuoteStamp(quote) {
+                if (!quote) return '—';
+                const timestamp = quote.at || quote.time;
+                if (timestamp) return eventClock.format(timestamp);
+                if (quote.received) return '接收 ' + eventClock.format(quote.received);
+                return '时间未提供';
             }
 
             function saveGlobalMarketCache() {
                 try {
-                    localStorage.setItem(GLOBAL_MARKET_CACHE, JSON.stringify({ quotes: globalMarket.quotes, treasury: globalMarket.treasury }));
+                    localStorage.setItem(GLOBAL_MARKET_CACHE, JSON.stringify({ quotes: globalMarket.quotes, treasury: globalMarket.treasury, world: worldIndexState.rows }));
                 } catch (error) {}
             }
 
@@ -11327,7 +12025,8 @@
                 const data = payload?.data;
                 if (payload?.rc !== 0 || `${data?.market}.${data?.code}` !== id || !Array.isArray(data?.trends)) return [];
                 const points = data.trends.map(row => {
-                    const [time, , value] = String(row).split(',');
+                    const [rawTime, , value] = String(row).split(',');
+                    const time = rawTime.replace(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\d{2}$/, '$1');
                     return { time, value: marketNumber(value) };
                 }).filter(point => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(point.time) && Number.isFinite(point.value));
                 return uniqueMarketRows(points, 'time').sort((a, b) => a.time.localeCompare(b.time));
@@ -11476,15 +12175,17 @@
                         (current.points !== previous || current.failed !== failed)) renderCommodityTrend();
                     return;
                 }
-                const state = globalMarket.trends.get(id) || { points: [], attempt: null, pending: false, failed: false };
+                const state = globalMarket.trends.get(id) || { points: quoteChartCacheEntry(id, 5).points, attempt: null, pending: false, failed: false };
                 globalMarket.trends.set(id, state);
-                if (state.pending || (!force && state.attempt !== null && Date.now() - state.attempt < 59000)) return;
+                const interval = Math.max(quoteInterval([id]), state.failed ? 8000 : 0);
+                if (state.pending || (!force && state.attempt !== null && Date.now() - state.attempt < interval - 50)) return;
                 state.pending = true;
                 state.attempt = Date.now();
                 try {
                     const points = await fetchMarketTrendPoints(id, 5);
-                    if (!points.length || (state.points.length && points.at(-1).time < state.points.at(-1).time)) throw new Error('分时数据不可用');
+                    if (points.length < 2 || (state.points.length && points.at(-1).time < state.points.at(-1).time)) throw new Error('分时数据不可用');
                     state.points = points;
+                    saveMinuteSeries(id, points);
                     state.failed = false;
                 } catch (error) {
                     state.failed = true;
@@ -11498,8 +12199,6 @@
                 if (!GLOBAL_QUOTE_ASSETS.some(asset => asset.id === id) || id === globalMarket.selected) return;
                 globalMarket.selected = id;
                 document.getElementById('etf-global-trend-asset').value = id;
-                document.querySelectorAll('#etf-commodities-rows [data-contract]').forEach(button =>
-                    button.setAttribute('aria-pressed', String(button.dataset.contract === id)));
                 renderCommodityTrend();
                 return refreshCommodityTrend();
             }
@@ -11596,26 +12295,7 @@
                         status.textContent = last ? `更新暂不可用 · 保留 ${last}` : '暂未取得官方收益率';
                     }
                 });
-                void refreshGlobalMarketChannel('quotes', force, 15000, async () => {
-                    const status = document.getElementById('etf-commodities-status');
-                    try {
-                        const quotes = await fetchCommodityQuotes();
-                        let updated = 0;
-                        Object.entries(quotes).forEach(([id, row]) => {
-                            const previous = globalMarket.quotes[id];
-                            if (Number.isFinite(previous?.time) && (!Number.isFinite(row.time) || previous.time > row.time)) return;
-                            globalMarket.quotes[id] = row;
-                            updated++;
-                        });
-                        renderCommodityQuotes();
-                        sampleSignalQuotes(globalMarket.quotes);
-                        renderMarketSignals();
-                        status.textContent = updated === GLOBAL_QUOTE_ASSETS.length ? '已读取最新可用报价'
-                            : `${updated}/${GLOBAL_QUOTE_ASSETS.length} 项已读取 · 其余保留上次报价或显示 —`;
-                    } catch (error) {
-                        status.textContent = Object.keys(globalMarket.quotes).length ? '更新失败 · 保留上次报价' : '暂未取得报价';
-                    }
-                });
+                void refreshWorldIndexes(force);
                 void refreshCommodityTrend(force);
                 void refreshMarketSignalHistory(force);
             }
@@ -11623,6 +12303,9 @@
             function initGlobalMarket() {
                 try {
                     const cached = JSON.parse(localStorage.getItem(GLOBAL_MARKET_CACHE) || 'null');
+                    for (const [id, row] of Object.entries(cached?.world || {})) {
+                        if ((GLOBAL_QUOTE_IDS.includes(id) || FUTURE_SYMBOLS[id]) && Number.isFinite(row?.price)) worldIndexState.rows[id] = row;
+                    }
                     globalMarket.treasury = (Array.isArray(cached?.treasury) ? cached.treasury : [])
                         .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row?.date) && Array.isArray(row.rates)).slice(0, 2);
                     GLOBAL_QUOTE_ASSETS.forEach(contract => {
@@ -11638,13 +12321,8 @@
                 }
                 const body = document.getElementById('etf-commodities-rows');
                 body.innerHTML = GLOBAL_QUOTE_ASSETS.map(contract => `<tr id="etf-quote-${contract.id}">
-                    <th scope="row"><button type="button" class="global-contract" data-contract="${contract.id}"
-                        aria-pressed="${contract.id === globalMarket.selected}">${contract.name}</button>
-                        <small class="global-market-unit">${contract.unit}</small></th><td></td><td></td><td></td><td></td></tr>`).join('');
-                body.addEventListener('click', event => {
-                    const button = event.target.closest('button[data-contract]');
-                    if (button) selectGlobalTrendAsset(button.dataset.contract);
-                });
+                    <th scope="row">${marketTrendButton(contract.id, contract.name, 'global-contract')}
+                        <small class="global-market-unit">${contract.unit}</small></th><td></td><td></td><td></td><td>${marketSessionBadge(contract.id)}</td><td></td></tr>`).join('');
                 bindGlobalTrendControls();
                 document.getElementById('etf-global-market-refresh').addEventListener('click', () => {
                     refreshGlobalMarket(true);
@@ -11793,6 +12471,18 @@
                 ['100.GDAXI','德国DAX','欧洲'], ['100.FCHI','法国CAC 40','欧洲'], ['1.000001','上证指数','亚洲'],
                 ['100.HSI','恒生指数','亚洲'], ['100.N225','日经225','亚洲'], ['100.KS11','韩国KOSPI','亚洲'], ['100.SENSEX','印度SENSEX','亚洲']
             ];
+            const US_INDEX_FUTURES = [
+                ['103.ES00Y', '标普 500 指数期货', 'ES'], ['103.NQ00Y', '纳斯达克 100 指数期货', 'NQ'],
+                ['103.YM00Y', '道琼斯指数期货', 'YM'], ['TV.RTY1', '罗素 2000 指数期货', 'RTY'],
+                ['TV.SOX1', '费城半导体指数期货', 'SOX']
+            ];
+            const FUTURE_SYMBOLS = { 'TV.RTY1': 'CME_MINI:RTY1!', 'TV.SOX1': 'CME_MINI:SOX1!' };
+            const FUTURE_HISTORY_LINKS = {
+                'TV.RTY1': 'https://finance.yahoo.com/quote/RTY%3DF/chart/',
+                'TV.SOX1': 'https://finance.yahoo.com/quote/SOX%3DF/chart/'
+            };
+            const GLOBAL_QUOTE_IDS = [...WORLD_INDEXES.map(([id]) => id),
+                ...US_INDEX_FUTURES.filter(([id]) => !FUTURE_SYMBOLS[id]).map(([id]) => id), ...GLOBAL_QUOTE_ASSETS.map(asset => asset.id)];
             const US_MACRO_RULES = [
                 ['联邦基金目标利率上限', /联邦基金.*(?:利率目标|目标利率).*上限|联邦基金.*上限/],
                 ['联邦基金目标利率下限', /联邦基金.*(?:利率目标|目标利率).*下限|联邦基金.*下限/],
@@ -11824,42 +12514,162 @@
 
             function renderWorldIndexes() {
                 const rows = WORLD_INDEXES.filter(([, , area]) => worldIndexState.area === '全部' || area === worldIndexState.area);
-                document.getElementById('etf-world-index-rows').innerHTML = rows.map(([id, name, area]) => {
+                const body = document.getElementById('etf-world-index-rows');
+                const key = rows.map(([id]) => id).join(',');
+                if (body.dataset.visibleIds !== key) {
+                    body.innerHTML = rows.map(([id, name, area]) => `<tr><th scope="row">${marketTrendButton(id, name)}</th><td>${area}</td><td></td><td></td><td>${marketSessionBadge(id)}</td><td></td></tr>`).join('');
+                    body.dataset.visibleIds = key;
+                }
+                rows.forEach(([id], index) => {
                     const quote = worldIndexState.rows[id];
-                    return '<tr><th scope="row">' + name + '</th><td>' + area + '</td><td>' +
-                        (quote ? quote.price.toLocaleString('zh-CN',{ minimumFractionDigits:2,maximumFractionDigits:2 }) : '—') +
-                        '</td><td class="' + globalValueClass(quote?.move) + '">' + formatMarketPct(quote?.move) +
-                        '</td><td>' + (quote?.at ? eventClock.format(quote.at) : '—') + '</td></tr>';
-                }).join('');
+                    const cells = body.rows[index].cells;
+                    cells[2].textContent = quote ? quote.price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+                    cells[3].textContent = formatMarketPct(quote?.move);
+                    cells[3].className = globalValueClass(quote?.move);
+                    cells[5].textContent = formatMarketQuoteStamp(quote);
+                });
+                syncMainKospiQuote();
+                renderMarketSessionBadges();
+            }
+
+            function syncMainKospiQuote() {
+                const quote = worldIndexState.rows['100.KS11'];
+                if (!quote) return;
+                const card = document.querySelector('.index-item[data-code="krKOSPI"]');
+                if (!card) return;
+                card.querySelector('.idx-price').textContent = quote.price.toFixed(2);
+                const change = card.querySelector('.idx-change');
+                change.textContent = formatMarketPct(quote.move);
+                change.className = 'idx-change ' + (quote.move > 0 ? 'up' : quote.move < 0 ? 'down' : '');
+                card.title = quote.at ? '行情 ' + eventClock.format(quote.at) : '行情源未提供报价时间';
+            }
+
+            function renderUSIndexFutureQuotes() {
+                const body = document.getElementById('etf-us-futures-rows');
+                if (!body.rows.length) {
+                    body.innerHTML = US_INDEX_FUTURES.map(([id, name, symbol]) => `<tr><th scope="row">${marketTrendButton(id, name)}</th><td>${symbol}</td><td></td><td></td><td></td><td>${marketSessionBadge(id)}</td><td></td></tr>`).join('');
+                }
+                US_INDEX_FUTURES.forEach(([id], index) => {
+                    const quote = worldIndexState.rows[id];
+                    const cells = body.rows[index].cells;
+                    cells[2].textContent = quote ? quote.price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+                    const change = quote?.change;
+                    cells[3].textContent = Number.isFinite(change) ? (change > 0 ? '+' : '') + change.toFixed(2) : '—';
+                    cells[4].textContent = formatMarketPct(quote?.move);
+                    cells[3].className = cells[4].className = globalValueClass(quote?.move);
+                    cells[6].textContent = formatMarketQuoteStamp(quote);
+                });
+                renderMarketSessionBadges();
+            }
+
+            function normalizeQuoteTime(raw) {
+                const value = marketNumber(raw);
+                const time = value < 1e12 ? value * 1000 : value;
+                return time > 0 && time <= Date.now() + 300000 ? time : null;
+            }
+
+            const supplementalQuoteRequests = {};
+            async function refreshSupplementalQuote(id, force = false) {
+                const state = supplementalQuoteRequests[id] || (supplementalQuoteRequests[id] = { attempt: 0, busy: false, failed: false });
+                const future = FUTURE_SYMBOLS[id];
+                const interval = Math.max(quoteInterval([id]), state.failed || !future ? 8000 : 0);
+                if (state.busy || (!force && Date.now() - state.attempt < interval - 50)) return;
+                state.attempt = Date.now();
+                state.busy = true;
+                try {
+                    const old = worldIndexState.rows[id];
+                    const data = future ? await fetchJSONWithTimeout('https://scanner.tradingview.com/symbol?' + new URLSearchParams({
+                        symbol: future, fields: 'close,change,change_abs,description,update_mode,open,exchange,pricescale'
+                    }), 3500) : (await requestMarketJSON('https://push2.eastmoney.com/api/qt/stock/get?' + new URLSearchParams({
+                        secid: id, fields: 'f43,f57,f58,f59,f60,f86,f169,f170', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', invt: 2, fltt: 2
+                    }))).data;
+                    if (future ? data?.exchange !== 'CME_MINI' : data?.f57 !== 'KS11') throw new Error('行情标识有误');
+                    const price = marketNumber(future ? data.close : data.f43);
+                    const move = marketNumber(future ? data.change : data.f170);
+                    const change = marketNumber(future ? data.change_abs : data.f169);
+                    const open = marketNumber(future ? data.open : null);
+                    const at = normalizeQuoteTime(data.f86);
+                    if (!(price > 0)) throw new Error('暂无行情');
+                    if (old?.at && (!at || old.at > at)) return;
+                    const received = old?.price === price && old?.move === move ? old.received : Date.now();
+                    const delaySeconds = future ? Number(/^delayed_streaming_(\d+)$/.exec(data.update_mode)?.[1]) || 0 : 0;
+                    worldIndexState.rows[id] = { price, move, change, open, at, received, delaySeconds, source: future ? 'TradingView' : '东方财富' };
+                    state.failed = false;
+                    if (future) {
+                        appendPopupSample(id, worldIndexState.rows[id]);
+                        renderUSIndexFutureQuotes();
+                        if (received !== old?.received) saveGlobalMarketCache();
+                    } else renderWorldIndexes();
+                } catch (error) {
+                    state.failed = true;
+                } finally {
+                    state.busy = false;
+                }
             }
 
             async function refreshWorldIndexes(force = false) {
+                if (isETFCollapsed || (!force && document.hidden)) return;
+                for (const id of Object.keys(FUTURE_SYMBOLS)) void refreshSupplementalQuote(id, force);
                 const now = Date.now();
-                if (worldIndexState.busy || (!force && now - worldIndexState.requested < 14800)) return;
+                const interval = Math.max(quoteInterval(GLOBAL_QUOTE_IDS), worldIndexState.failed ? 8000 : 0);
+                if (worldIndexState.busy || (!force && now - worldIndexState.requested < interval - 50)) return;
                 worldIndexState.requested = now;
                 worldIndexState.busy = true;
                 const status = document.getElementById('etf-world-index-status');
+                const commodityStatus = document.getElementById('etf-commodities-status');
+                const futuresStatus = document.getElementById('etf-us-futures-status');
                 try {
-                    const query = new URLSearchParams({secids:WORLD_INDEXES.map(([id]) => id).join(','),
-                        fields:'f2,f3,f12,f13,f124',fltt:'2',invt:'2',np:'1',ut:'fa5fd1943c7b386f172d6893dbbd1d0c'});
+                    const query = new URLSearchParams({ secids: GLOBAL_QUOTE_IDS.join(','),
+                        fields: 'f2,f3,f4,f12,f13,f14,f15,f16,f17,f18,f124', fltt: '2', invt: '2', np: '1', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                     const response = await requestMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + query);
-                    if (response?.rc !== 0 || !response.data?.diff) throw new Error('股指行情暂不可用');
-                    const permitted = new Set(WORLD_INDEXES.map(([id]) => id));
-                    let valid = 0;
+                    if (response?.rc !== 0 || !response.data?.diff) throw new Error('行情暂不可用');
+                    const seen = new Set();
+                    let changed = false;
                     for (const item of Object.values(response.data.diff)) {
-                        const id = item?.f13 + '.' + item?.f12;
-                        const price = marketNumber(item?.f2), move = marketNumber(item?.f3), at = marketNumber(item?.f124) * 1000;
-                        if (!permitted.has(id) || !(price > 0) || !(at > 0) || at > Date.now() + 300000) continue;
-                        if ((worldIndexState.rows[id]?.at || 0) > at) continue;
-                        worldIndexState.rows[id] = { price,move,at };
-                        valid++;
+                        const id = `${item?.f13}.${item?.f12}`;
+                        const price = marketNumber(item?.f2);
+                        if (!GLOBAL_QUOTE_IDS.includes(id) || !Number.isFinite(price)) continue;
+                        const at = normalizeQuoteTime(item.f124);
+                        const move = marketNumber(item.f3);
+                        const commodity = GLOBAL_QUOTE_ASSETS.some(asset => asset.id === id);
+                        const previous = commodity ? globalMarket.quotes[id] : worldIndexState.rows[id];
+                        const oldTime = commodity ? previous?.time : previous?.at;
+                        if (oldTime && (!at || oldTime > at)) continue;
+                        seen.add(id);
+                        const received = !Object.is(previous?.price, price) || !Object.is(commodity ? previous?.pct : previous?.move, move) ? now : previous?.received;
+                        const open = marketNumber(item.f17);
+                        const row = commodity ? { price, pct: move, open, low: marketNumber(item.f16), high: marketNumber(item.f15), time: at, received }
+                            : { price, move, open, change: marketNumber(item.f4), at, received, source: '东方财富' };
+                        if (JSON.stringify(previous) !== JSON.stringify(row)) {
+                            if (commodity) globalMarket.quotes[id] = row;
+                            else worldIndexState.rows[id] = row;
+                            changed = true;
+                        }
                     }
-                    if (!valid) throw new Error('暂未取得有效股指报价');
-                    status.textContent = '本次取得 ' + valid + '/' + WORLD_INDEXES.length + ' 项' + (response.delayedSource ? ' · 备用行情' : '');
+                    if (!seen.size) throw new Error('暂未取得有效报价');
+                    worldIndexState.failed = false;
+                    if (!seen.has('100.KS11')) void refreshSupplementalQuote('100.KS11', force);
+                    const suffix = response.delayedSource ? ' · 备用行情' : '';
+                    status.textContent = `本次取得 ${WORLD_INDEXES.filter(([id]) => seen.has(id)).length}/${WORLD_INDEXES.length} 项${suffix}`;
+                    futuresStatus.textContent = `东方财富 ${US_INDEX_FUTURES.filter(([id]) => seen.has(id)).length}/3 · RTY、SOX 使用 TradingView 延迟报价`;
+                    commodityStatus.textContent = `本次取得 ${GLOBAL_QUOTE_ASSETS.filter(({id}) => seen.has(id)).length}/${GLOBAL_QUOTE_ASSETS.length} 项${suffix}`;
                     renderWorldIndexes();
+                    renderUSIndexFutureQuotes();
+                    renderCommodityQuotes();
+                    if (changed) {
+                        sampleSignalQuotes(globalMarket.quotes);
+                        renderMarketSignals();
+                        saveGlobalMarketCache();
+                    }
                 } catch (error) {
-                    status.textContent = Object.keys(worldIndexState.rows).length ? '更新失败 · 保留上次报价' : '暂未取得股指报价';
-                } finally { worldIndexState.busy = false; }
+                    worldIndexState.failed = true;
+                    void refreshSupplementalQuote('100.KS11', force);
+                    status.textContent = Object.keys(worldIndexState.rows).length ? '更新暂缓 · 展示最近报价' : '正在等待有效行情';
+                    commodityStatus.textContent = Object.keys(globalMarket.quotes).length ? '更新暂缓 · 展示最近报价' : '正在等待有效行情';
+                    futuresStatus.textContent = '东方财富报价更新暂缓 · RTY、SOX 使用 TradingView';
+                } finally {
+                    worldIndexState.busy = false;
+                }
             }
 
             function macroPublished(rule, cut, rows = usMacroState.rows) {
@@ -12034,6 +12844,7 @@
 
             function initMarketAdditions() {
                 renderWorldIndexes();
+                renderUSIndexFutureQuotes();
                 renderUsMacro();
                 const controls = document.getElementById('etf-world-index-filter');
                 controls.addEventListener('click', event => {
@@ -12620,7 +13431,7 @@
             function renderSectorRows(items, direction) {
                 if (!items.length) return '<p class="market-empty">暂无符合条件的行业板块</p>';
                 return items.map(item => `<div class="sector-row">
-                    <div><div class="sector-name">${escapeHTML(item.name)}</div>
+                    <div><div class="sector-name">${marketTrendButton('90.' + item.code, item.name)}</div>
                     <div class="sector-meta">${item.leaderName ? `领涨 ${escapeHTML(item.leaderName)} ${formatMarketPct(item.leaderChangePct)} · ` : ''}涨${item.riseCount}/跌${item.fallCount} · 净额 ${formatFlow(item.mainNetInflow)}</div></div>
                     <div><div class="sector-change ${direction}">${formatMarketPct(item.changePct)}</div>
                     <div class="sector-score">异动强度 ${getSectorSignalScore(item).toFixed(0)}</div></div>
@@ -12687,7 +13498,7 @@
                 if (!items.length) return `<p class="market-empty">${isLimit ? '该交易日该方向股池为 0 家' : '暂无符合方向的个股'}</p>`;
                 return items.map((item, index) => `<div class="market-ranked-row">
                     <span class="stock-flow-rank">${index + 1}</span>
-                    <div><b>${escapeHTML(item.name)}</b><small>${escapeHTML(item.code)}${item.industry ? ' · ' + escapeHTML(item.industry) : ''}</small></div>
+                    <div>${marketTrendButton(getEastmoneySecId(item.code), item.name)}<small>${escapeHTML(item.code)}${item.industry ? ' · ' + escapeHTML(item.industry) : ''}</small></div>
                     <span><b class="stock-flow-change ${direction}">${formatMarketPct(item.changePct)}</b>
                     ${isLimit ? '' : `<small>¥${item.price.toFixed(2)} · ${formatFlow(item.amount).replace(/^\+/, '')}</small>`}</span>
                 </div>`).join('');
@@ -12746,7 +13557,7 @@
                 }
                 if (selected) select.value = selected;
                 select.disabled = !days.length;
-                const points = stockBreadth.days[selected] || [];
+                const points = (stockBreadth.days[selected] || []).filter(point => stockBreadthInSession(stockBreadthMinute(point)));
                 const box = document.getElementById('etf-stock-breadth-chart');
                 const note = document.getElementById('etf-stock-breadth-chart-note');
                 document.getElementById('etf-stock-breadth-coverage').textContent =
@@ -12759,14 +13570,19 @@
                     stockBreadth.chart = null;
                     return;
                 }
-                const formatTime = minute => String(Math.floor(minute / 60)).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
+                const tradingSlot = minute => minute - (minute >= 780 ? 659 : 570);
+                const formatTime = slot => {
+                    const minute = slot + (slot >= 121 ? 659 : 570);
+                    return String(Math.floor(minute / 60)).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
+                };
                 const datasets = STOCK_BREADTH_SERIES.map(([key, label, color]) => ({
                     label,borderColor:color,backgroundColor:color,borderWidth:1.5,pointRadius:points.length < 30 ? 2 : 1,spanGaps:false,
                     data:points.flatMap((point,index) => {
-                        const x = stockBreadthMinute(point), value = {x,y:point[key]};
+                        const minute = stockBreadthMinute(point), x = tradingSlot(minute), value = {x,y:point[key]};
                         if (!index) return [value];
                         const previous = stockBreadthMinute(points[index-1]);
-                        return (previous <= 690 && x >= 780) || x-previous > 15 ? [{x:(previous+x)/2,y:null},value] : [value];
+                        const gap = (previous <= 690 && minute >= 780) || minute - previous > 15;
+                        return gap ? [{x:(tradingSlot(previous)+x)/2,y:null},value] : [value];
                     }),
                     segment:{borderDash:context => context.p1.parsed.x - context.p0.parsed.x > 2 ? [5,4] : undefined}
                 }));
@@ -12778,7 +13594,9 @@
                 stockBreadth.chart = new Chart(document.getElementById('etf-stock-breadth-canvas'), {
                     type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,
                         interaction:{mode:'nearest',axis:'x',intersect:false},
-                        scales:{x:{type:'linear',min:570,max:900,ticks:{stepSize:30,maxRotation:0,callback:formatTime}},
+                        scales:{x:{type:'linear',min:0,max:241,
+                            afterBuildTicks:axis => { axis.ticks = [0,30,60,90,120,151,181,211,241].map(value => ({value})); },
+                            ticks:{maxRotation:0,callback:value => value === 120 ? '11:30 / 13:00' : formatTime(value)}},
                             y:{beginAtZero:true,ticks:{precision:0,maxTicksLimit:4}}},
                         plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>formatTime(items[0].parsed.x)}}}
                     }
@@ -12942,7 +13760,7 @@
                     const title = `成交额：${formatFlow(item.amount).replace(/^\+/, '')}；换手率：${formatMarketPct(item.turnoverRate)}；超大单：${formatFlow(item.superLargeNetInflow)}；大单：${formatFlow(item.largeNetInflow)}`;
                     return `<div class="stock-flow-row" title="${escapeHTML(title)}">
                         <div class="stock-flow-identity">
-                            <div class="stock-flow-name-line"><span class="stock-flow-rank">${index + 1}</span><span class="stock-flow-name">${escapeHTML(item.name)}</span></div>
+                            <div class="stock-flow-name-line"><span class="stock-flow-rank">${index + 1}</span>${marketTrendButton(getEastmoneySecId(item.code), item.name, 'stock-flow-name')}</div>
                             <div class="stock-flow-code" style="padding-left:24px;">${escapeHTML(item.code)}</div>
                         </div>
                         <div class="stock-flow-quote">
@@ -13060,8 +13878,8 @@
                     }
 
                     html += `<tr>
-                        <td><span class="etf-clickable" data-code="${escapeHTML(code)}">${escapeHTML(code)}</span></td>
-                        <td><span class="etf-clickable" data-code="${escapeHTML(code)}">${escapeHTML(name)}</span></td>
+                        <td>${marketTrendButton(getEastmoneySecId(code), code)}</td>
+                        <td>${marketTrendButton(getEastmoneySecId(code), name)}</td>
                         <td style="text-align:center;">
                             <input class="editable-input shares-input etf-edit-trigger" data-code="${code}" data-field="shares" type="text" readonly value="${shares}" style="width:70px;text-align:center;cursor:pointer;background:#f9fafb;">
                         </td>
@@ -13244,14 +14062,7 @@
             renderETF();
             setupETFCollapseControl();
 
-            setInterval(() => {
-                updateAccountUI();
-                if (document.getElementById('etf-auto-refresh')?.checked && !document.hidden && !editModalOpen && !isETFCollapsed) {
-                    const phase = getTradingProgress().phase;
-                    const desired = phase === 'trading' ? QUOTE_REFRESH_INTERVAL_MS : (phase === 'midday' ? 60 * 1000 : 5 * 60 * 1000);
-                    if (desired !== etfRefreshIntervalMs) startETFAutoRefresh();
-                }
-            }, 60000);
+            setInterval(updateAccountUI, 60000);
 
             setInterval(() => {
                 if (!document.hidden && !isETFCollapsed) void runAIStrategy(false);
@@ -13266,17 +14077,27 @@
             }, NORTHBOUND_REFRESH_INTERVAL_MS);
 
             setInterval(() => {
-                if (!document.hidden && !isETFCollapsed) refreshETFMarketBoards();
-            }, 30000);
-
-            setInterval(() => {
                 void fetchStockBreadth();
-                if (!document.hidden && !isETFCollapsed) void tickPaperBook();
+                if (document.hidden || isETFCollapsed) return;
+                if (document.getElementById('etf-auto-refresh')?.checked && !editModalOpen) {
+                    const phase = getTradingProgress().phase;
+                    const interval = phase === 'trading' ? QUOTE_REFRESH_INTERVAL_MS : phase === 'midday' ? 60000 : 300000;
+                    if (etfRefreshIntervalMs !== interval) startETFAutoRefresh();
+                }
+                refreshETFMarketBoards();
+                void tickPaperBook();
+                renderMarketSessionBadges();
+                void refreshWorldIndexes();
+                void refreshQuoteTrend();
+                void refreshFundStockQuotes();
+                const fund = activeFundHoldings;
+                if (fund?.disclosureRetryAt && Date.now() >= fund.disclosureRetryAt) void refreshFundDisclosure(fund);
+                const trend = document.getElementById('etf-commodity-trend-title').getBoundingClientRect();
+                if (!activeQuoteChart && trend.bottom > 0 && trend.top < window.innerHeight) void refreshCommodityTrend();
             }, QUOTE_REFRESH_INTERVAL_MS);
 
             setInterval(() => refreshGlobalMarket(), 15000);
             setInterval(() => refreshMarketEvents(), 120000);
-            setInterval(() => { if (!document.hidden) void refreshWorldIndexes(); }, 15000);
             setInterval(() => { if (!document.hidden) void refreshUsMacro(); }, 120000);
             setInterval(() => { if (!document.hidden) void refreshMorningBrief(); }, 15000);
 
