@@ -653,10 +653,10 @@
         }
 
 #etf-strategy-lab {
-    --strategy-up: #9b59b6;
+    --strategy-up: var(--market-rise);
     --strategy-up-strong: #6d28d9;
-    --strategy-down: #d4a017;
-    --strategy-down-strong: #8a6500;
+    --strategy-down: var(--market-fall);
+    --strategy-down-strong: #075f43;
     --strategy-focus: #2563eb;
     --strategy-border: #e8e2f4;
     --strategy-muted: #64748b;
@@ -836,22 +836,22 @@
     background: #f8fafc;
 }
 
-#etf-strategy-lab .strategy-heatmap-cell.positive.level-1 { background: rgba(155, 89, 182, .10); }
-#etf-strategy-lab .strategy-heatmap-cell.positive.level-2 { background: rgba(155, 89, 182, .18); }
-#etf-strategy-lab .strategy-heatmap-cell.positive.level-3 { background: rgba(155, 89, 182, .28); }
-#etf-strategy-lab .strategy-heatmap-cell.positive.level-4 { background: rgba(155, 89, 182, .40); }
+#etf-strategy-lab .strategy-heatmap-cell.positive.level-1 { background: rgba(109, 40, 217, .10); }
+#etf-strategy-lab .strategy-heatmap-cell.positive.level-2 { background: rgba(109, 40, 217, .18); }
+#etf-strategy-lab .strategy-heatmap-cell.positive.level-3 { background: rgba(109, 40, 217, .28); }
+#etf-strategy-lab .strategy-heatmap-cell.positive.level-4 { background: rgba(109, 40, 217, .40); }
 #etf-strategy-lab .strategy-heatmap-cell.positive.level-5 {
     color: #fff;
     background: rgba(109, 40, 217, .82);
 }
 
-#etf-strategy-lab .strategy-heatmap-cell.negative.level-1 { background: rgba(212, 160, 23, .12); }
-#etf-strategy-lab .strategy-heatmap-cell.negative.level-2 { background: rgba(212, 160, 23, .22); }
-#etf-strategy-lab .strategy-heatmap-cell.negative.level-3 { background: rgba(212, 160, 23, .34); }
-#etf-strategy-lab .strategy-heatmap-cell.negative.level-4 { background: rgba(212, 160, 23, .50); }
+#etf-strategy-lab .strategy-heatmap-cell.negative.level-1 { background: rgba(8, 115, 78, .12); }
+#etf-strategy-lab .strategy-heatmap-cell.negative.level-2 { background: rgba(8, 115, 78, .22); }
+#etf-strategy-lab .strategy-heatmap-cell.negative.level-3 { background: rgba(8, 115, 78, .34); }
+#etf-strategy-lab .strategy-heatmap-cell.negative.level-4 { background: rgba(8, 115, 78, .50); }
 #etf-strategy-lab .strategy-heatmap-cell.negative.level-5 {
     color: #241b00;
-    background: rgba(212, 160, 23, .78);
+    background: rgba(8, 115, 78, .78);
 }
 
 #etf-strategy-lab .strategy-heatmap-empty {
@@ -981,16 +981,16 @@
             color: #1a2332;
         }
         .etf-inner .etf-summary-item .value.pl-positive {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .etf-summary-item .value.pl-negative {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .etf-summary-item .value.day-up {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .etf-summary-item .value.day-down {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .etf-summary-item .value.day-flat {
             color: #f59e0b;
@@ -1024,10 +1024,10 @@
             font-variant-numeric: tabular-nums;
         }
         .etf-inner .account-funds .fund-item .amount.positive {
-            color: #10b981;
+            color: var(--market-rise);
         }
         .etf-inner .account-funds .fund-item .amount.negative {
-            color: #ef4444;
+            color: var(--market-fall);
         }
         .etf-inner .account-funds .fund-item .amount.neutral {
             color: #f59e0b;
@@ -1128,10 +1128,10 @@
             font-weight: 600;
         }
         .etf-inner .index-panel .index-item .idx-change.up {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .index-panel .index-item .idx-change.down {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .index-panel .index-item .idx-turnover {
             font-size: 11px;
@@ -1155,10 +1155,10 @@
             color: #0f172a;
         }
         .etf-inner .index-panel .index-footer .number.positive {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .index-panel .index-footer .number.negative {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .index-panel .index-footer .number.neutral {
             color: #f59e0b;
@@ -1227,10 +1227,10 @@
             text-align: right;
         }
         .etf-inner .sector-monitor .sector-change.up {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .sector-monitor .sector-change.down {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .sector-monitor .sector-score {
             color: #64748b;
@@ -1329,9 +1329,9 @@
         .etf-inner .stock-flow-price { color: #475569; font-size: 11px; font-weight: 700; }
         .etf-inner .stock-flow-change { font-size: 10px; margin-top: 2px; }
         .etf-inner .stock-flow-change.up,
-        .etf-inner .stock-flow-value.inflow { color: #9B59B6; }
+        .etf-inner .stock-flow-value.inflow { color: var(--market-rise); }
         .etf-inner .stock-flow-change.down,
-        .etf-inner .stock-flow-value.outflow { color: #D4A017; }
+        .etf-inner .stock-flow-value.outflow { color: var(--market-fall); }
         .etf-inner .stock-flow-amount { font-size: 12px; font-weight: 900; }
         .etf-inner .stock-flow-ratio { color: #64748b; font-size: 10px; margin-top: 2px; }
         @media (max-width: 720px) {
@@ -1366,8 +1366,8 @@
             font-size: 11px;
             font-variant-numeric: tabular-nums;
         }
-        .etf-inner [data-breadth="up"] { --breadth-color: #b42332; --breadth-bg: #fff1f3; --breadth-border: #fcc6cc; }
-        .etf-inner [data-breadth="down"] { --breadth-color: #06734d; --breadth-bg: #ecfbf3; --breadth-border: #a5e6c7; }
+        .etf-inner [data-breadth="up"] { --breadth-color: #6d28d9; --breadth-bg: #f3ebff; --breadth-border: #dfcbff; }
+        .etf-inner [data-breadth="down"] { --breadth-color: #08734e; --breadth-bg: #ecfbf3; --breadth-border: #a5e6c7; }
         .etf-inner [data-breadth="flat"] { --breadth-color: #475569; --breadth-bg: #f1f5f9; --breadth-border: #d5dde7; }
         .etf-inner .stock-breadth-cell strong { margin: 0 3px; white-space: nowrap; }
         .etf-inner .stock-breadth-bar { display: flex; height: 4px; margin-top: 6px; overflow: hidden; border-radius: 4px; background: #e2e8f0; }
@@ -1423,8 +1423,8 @@
         }
         .etf-inner .ai-metric .label { color: #64748b; font-size: 10px; display: block; }
         .etf-inner .ai-metric .value { color: #1e293b; font-size: 14px; font-weight: 800; margin-top: 2px; display: block; }
-        .etf-inner .ai-metric .value.up { color: #9B59B6; }
-        .etf-inner .ai-metric .value.down { color: #D4A017; }
+        .etf-inner .ai-metric .value.up { color: var(--market-rise); }
+        .etf-inner .ai-metric .value.down { color: var(--market-fall); }
         .etf-inner .ai-table-wrap { overflow-x: auto; border: 1px solid #e8e2f4; border-radius: 11px; background: rgba(255,255,255,.9); }
         .etf-inner .ai-table-wrap table { width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 12px; }
         .etf-inner .ai-table-wrap th { text-align: left; padding: 8px 7px; background: #f5f1ff; color: #475569; white-space: nowrap; }
@@ -1500,8 +1500,8 @@
         .etf-inner .strategy-heatmap { margin-top:10px; background:#fff; border:1px solid #e8e2f4; border-radius:11px; padding:9px; overflow-x:auto; }
         .etf-inner .strategy-heatmap-grid { display:grid; grid-template-columns:72px repeat(12,minmax(35px,1fr)); gap:4px; min-width:620px; }
         .etf-inner .strategy-heat-cell { border-radius:6px; padding:6px 3px; text-align:center; font-size:9px; color:#334155; background:#f1f5f9; }
-        .etf-inner .strategy-heat-cell.up { background:#eadcff; color:#5b21b6; }
-        .etf-inner .strategy-heat-cell.down { background:#fff3b0; color:#7a5a00; }
+        .etf-inner .strategy-heat-cell.up { background:#eadcff; color:var(--market-rise); }
+        .etf-inner .strategy-heat-cell.down { background:#e4f5eb; color:var(--market-fall); }
         .etf-inner .strategy-heat-cell.label { background:transparent; font-weight:700; color:#64748b; text-align:left; }
         .etf-inner .strategy-progress { min-height:18px; color:#64748b; font-size:11px; margin-top:7px; }
         .etf-inner .strategy-checkboxes { display:flex; gap:8px; flex-wrap:wrap; padding:4px 0; }
@@ -1557,16 +1557,16 @@
             font-weight: 500;
         }
         .etf-inner .etf-table-wrap .pl-positive {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .etf-table-wrap .pl-negative {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .etf-table-wrap .up {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .etf-table-wrap .down {
-            color: #D4A017;
+            color: var(--market-fall);
         }
         .etf-inner .etf-table-wrap .flat {
             color: #f59e0b;
@@ -1786,8 +1786,8 @@
             font-variant-numeric: tabular-nums;
         }
         .etf-real-float-total strong { font-size: 13px; font-weight: 900; }
-        .etf-real-float-total strong.up { color: #7c3aed; }
-        .etf-real-float-total strong.down { color: #a98200; }
+        .etf-real-float-total strong.up { color: var(--market-rise); }
+        .etf-real-float-total strong.down { color: var(--market-fall); }
         .etf-real-float-total strong.flat { color: #64748b; }
         .etf-real-float.minimized .etf-real-float-body,
         .etf-real-float.minimized .etf-real-float-foot { display: none; }
@@ -1808,11 +1808,11 @@
         .etf-real-float-price { color: #64748b; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
         .etf-real-float-change { min-width: 62px; text-align: right; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; }
         .etf-real-float-pnl { text-align: right; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .etf-real-float-change.up { color: #b06cff; }
-        .etf-real-float-change.down { color: #e5c02f; }
+        .etf-real-float-change.up { color: var(--market-rise); }
+        .etf-real-float-change.down { color: var(--market-fall); }
         .etf-real-float-change.flat { color: #64748b; }
-        .etf-real-float-pnl.up { color: #7c3aed; }
-        .etf-real-float-pnl.down { color: #a98200; }
+        .etf-real-float-pnl.up { color: var(--market-rise); }
+        .etf-real-float-pnl.down { color: var(--market-fall); }
         .etf-real-float-pnl.flat { color: #64748b; }
         .etf-real-float-empty { padding: 20px 12px; text-align: center; color: #64748b; font-size: 11px; }
         .etf-real-float-foot {
@@ -1980,10 +1980,10 @@
             text-decoration: underline;
         }
         .etf-inner .holding-table-wrap .up {
-            color: #9B59B6;
+            color: var(--market-rise);
         }
         .etf-inner .holding-table-wrap .down {
-            color: #D4A017;
+            color: var(--market-fall);
         }
 
         .etf-inner .trend-chart-container {
@@ -2119,8 +2119,8 @@
         .market-ranked-row b, .market-ranked-row small { display: block; overflow-wrap: anywhere; }
         .market-ranked-row small { color: #64748b; }
         .market-ranked-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-        .etf-inner .limit-up strong { color: #b91c1c; font-size: 20px; }
-        .etf-inner .limit-down strong { color: #047857; font-size: 20px; }
+        .etf-inner .limit-up strong { color: var(--market-rise); font-size: 20px; }
+        .etf-inner .limit-down strong { color: var(--market-fall); font-size: 20px; }
         .etf-inner .ai-dimension-list {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2174,7 +2174,7 @@
         .global-market th:first-child, .global-market td:first-child { text-align: left; }
         .global-market td:nth-child(2) { color: #152740; font-weight: 700; }
         #etf-holding-table-wrap .global-rise,
-        .global-market .global-rise { color: #b4232a; font-weight: 700; }
+        .global-market .global-rise { color: #6d28d9; font-weight: 700; }
         #etf-holding-table-wrap .global-fall,
         .global-market .global-fall { color: #08734e; font-weight: 700; }
         .global-market .global-contract {
@@ -2273,13 +2273,48 @@
         @media (max-width: 520px) {
             .global-trend-range { grid-template-columns: 1fr; }
         }
+        :root { --market-rise: #6d28d9; --market-fall: #08734e; }
+        .etf-inner .global-rise { color: var(--market-rise); font-weight: 700; }
+        .etf-inner .global-fall { color: var(--market-fall); font-weight: 700; }
+        #etf-trend-modal.sector-detail-mode .modal-box { max-width: 920px !important; max-height: 92vh; overflow: auto; }
+        #etf-trend-modal.sector-detail-mode #etf-trend-title { padding-right: 28px; }
+        #etf-trend-modal.sector-detail-mode #etf-popup-chart-box { height: 185px; }
+        #etf-detail-back { margin: 0 0 9px; }
+        #etf-sector-detail { background: #f5f8fc; border: 1px solid #dbe4ef; border-radius: 10px; padding: 12px; margin: 9px 0 12px; }
+        .sector-detail-header, .sector-detail-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+        .sector-detail-header { justify-content: space-between; margin-bottom: 9px; }
+        .sector-detail-header h4 { font-size: 15px; color: #172a42; margin-bottom: 4px; }
+        .sector-detail-summary, .sector-detail-source { font-size: 12px; color: #52677e; }
+        #etf-sector-detail-summary { font-variant-numeric: tabular-nums; }
+        .sector-detail-source { color: #234b7e; text-underline-offset: 2px; }
+        .sector-detail-controls label { font-size: 12px; color: #52677e; }
+        .sector-detail-controls input, .sector-detail-controls select, .sector-detail-controls button, #etf-detail-back {
+            padding: 6px 8px; border: 1px solid #c4d3e5; border-radius: 6px; color: #172a42; background: #fff; font: inherit; font-size: 12px;
+        }
+        .sector-detail-controls input { width: min(44vw, 145px); }
+        .sector-detail-controls button, #etf-detail-back { cursor: pointer; }
+        .sector-detail-controls button:disabled { opacity: .6; cursor: wait; }
+        .sector-detail-table { max-height: min(34vh, 300px); min-height: 70px; overflow: auto; background: #fff; border: 1px solid #dbe4ef; border-radius: 8px; }
+        .sector-detail-table table { width: 100%; min-width: 480px; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+        .sector-detail-table th, .sector-detail-table td { text-align: right; padding: 7px 8px; border-bottom: 1px solid #edf1f7; white-space: nowrap; }
+        .sector-detail-table thead th { position: sticky; top: 0; z-index: 1; background: #eff4fa; color: #334c66; }
+        .sector-detail-table th:first-child, .sector-detail-table td:first-child { text-align: left; }
+        .sector-detail-table td[colspan] { padding: 14px 8px; color: #52677e; }
+        .sector-detail-table small { display: block; color: #52677e; font-size: 11px; margin-top: 2px; }
+        #etf-sector-detail-status { margin: 6px 0 3px; }
+        @media (max-width: 680px) {
+            #etf-trend-modal.sector-detail-mode .modal-box { padding: 18px 14px; }
+            .sector-detail-table { max-height: 36vh; }
+            .sector-detail-table table { min-width: 365px; font-size: 12px; }
+            .sector-detail-table th, .sector-detail-table td { padding: 7px 5px; }
+        }
     </style>
     <style>
         #etf-trend-modal.etf-detail-mode .modal-box { max-width: 980px !important; max-height: 92vh; overflow: auto; }
         #etf-trend-modal.etf-detail-mode #etf-trend-title { padding-right: 28px; }
         #etf-trend-modal [data-simple-quote][hidden] { display: none !important; }
         #etf-quote-detail { color: #172a42; font-variant-numeric: tabular-nums; }
-        #etf-quote-detail .global-rise { color: #b4232a; }
+        #etf-quote-detail .global-rise { color: #6d28d9; }
         #etf-quote-detail .global-fall { color: #08734e; }
         .etf-quote-summary { display: grid; grid-template-columns: minmax(128px, .7fr) minmax(0, 3fr); gap: 12px; }
         .etf-detail-hero, .etf-detail-grid, .etf-detail-order, .etf-detail-charts {
@@ -3961,10 +3996,10 @@
                     label: '月收益率',
                     data: monthly.map(function(item) { return item.value; }),
                     backgroundColor: monthly.map(function(item) {
-                        return item.value >= 0 ? 'rgba(155,89,182,.78)' : 'rgba(212,160,23,.78)';
+                        return item.value > 0 ? 'rgba(109,40,217,.78)' : item.value < 0 ? 'rgba(8,115,78,.78)' : 'rgba(71,85,105,.55)';
                     }),
                     borderColor: monthly.map(function(item) {
-                        return item.value >= 0 ? '#7c3aed' : '#b38300';
+                        return item.value > 0 ? '#6d28d9' : item.value < 0 ? '#08734e' : '#475569';
                     }),
                     borderWidth: 1,
                     borderRadius: 3
@@ -8958,9 +8993,35 @@
 
                     <div class="modal-overlay" id="etf-trend-modal">
                         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="etf-trend-title" style="max-width:720px;width:95%;">
-                            <button class="close-modal" id="etf-trend-close" type="button" aria-label="关闭分时图">&times;</button>
+                            <button class="close-modal" id="etf-trend-close" type="button" aria-label="关闭行情窗口">&times;</button>
                             <h3 id="etf-trend-title" style="font-size:18px;font-weight:600;margin-bottom:4px;">分时走势</h3>
                             <div style="font-size:13px;color:#8c9aa8;margin-bottom:6px;" id="etf-trend-subtitle"></div>
+                            <button type="button" id="etf-detail-back" hidden>返回板块成分股</button>
+                            <section id="etf-sector-detail" aria-labelledby="etf-sector-detail-heading" hidden>
+                                <div class="sector-detail-header">
+                                    <div>
+                                        <h4 id="etf-sector-detail-heading">板块成分股</h4>
+                                        <p id="etf-sector-detail-summary" class="sector-detail-summary"></p>
+                                    </div>
+                                    <div class="sector-detail-controls">
+                                        <label>搜索 <input type="search" id="etf-sector-member-search" placeholder="股票名称或代码"></label>
+                                        <label>排序 <select id="etf-sector-member-sort">
+                                            <option value="rise">涨幅优先</option>
+                                            <option value="fall">跌幅优先</option>
+                                            <option value="amount">成交额优先</option>
+                                        </select></label>
+                                        <button type="button" id="etf-sector-retry">刷新</button>
+                                    </div>
+                                </div>
+                                <div class="sector-detail-table" tabindex="0" aria-label="板块成分股行情列表">
+                                    <table>
+                                        <thead><tr><th scope="col">股票</th><th scope="col">最新价</th><th scope="col">涨跌幅</th><th scope="col">涨跌额</th><th scope="col">成交额（元）</th><th scope="col">换手率</th></tr></thead>
+                                        <tbody id="etf-sector-members"></tbody>
+                                    </table>
+                                </div>
+                                <p id="etf-sector-detail-status" class="sector-detail-summary"></p>
+                                <a id="etf-sector-source" class="sector-detail-source" target="_blank" rel="noopener noreferrer">查看东方财富板块原页</a>
+                            </section>
                             <div data-simple-quote>
                                 <div class="global-trend-tools"><label>周期 <select id="etf-popup-period"><option value="1">当日分时</option><option value="5">近 5 个交易日</option><option value="-1">近 20 日线</option></select></label></div>
                                 <div class="trend-info-bar">
@@ -9003,7 +9064,7 @@
                                         </div>
                                         <p class="etf-detail-caption" id="etf-detail-chart-empty" role="status"></p>
                                         <div id="etf-detail-volume-box" hidden>
-                                            <p class="etf-detail-caption etf-detail-volume-label">成交量（手）</p>
+                                            <p class="etf-detail-caption etf-detail-volume-label">成交量（<span id="etf-detail-chart-unit">手</span>）</p>
                                             <div class="etf-detail-chart-volume">
                                                 <canvas id="etf-detail-volume-chart" role="img" aria-label="成交量柱状图"></canvas>
                                             </div>
@@ -9011,9 +9072,9 @@
                                     </div>
                                     <aside class="etf-detail-order">
                                         <h4>五档盘口</h4>
-                                        <table aria-label="买卖五档"><thead><tr><th>档位</th><th>委托价</th><th>委托量（手）</th></tr></thead><tbody id="etf-detail-order-book"></tbody></table>
+                                        <table aria-label="买卖五档"><thead><tr><th>档位</th><th>委托价</th><th>委托量（<span id="etf-detail-order-unit">手</span>）</th></tr></thead><tbody id="etf-detail-order-book"></tbody></table>
                                         <h4>最近成交</h4>
-                                        <table aria-label="分时成交"><thead><tr><th>时间</th><th>成交价</th><th>成交量（手）</th></tr></thead><tbody id="etf-detail-tape"></tbody></table>
+                                        <table aria-label="分时成交"><thead><tr><th>时间</th><th>成交价</th><th>成交量（<span id="etf-detail-tape-unit">手</span>）</th></tr></thead><tbody id="etf-detail-tape"></tbody></table>
                                         <p id="etf-detail-tape-status" class="etf-detail-caption"></p>
                                     </aside>
                                 </div>
@@ -9438,7 +9499,7 @@
                 doc.write('<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实盘ETF实时悬浮</title></head><body><header><div><b>实盘ETF</b><small id="status">等待公开行情…</small></div><button id="close" title="关闭">×</button></header><div id="summary" class="summary"><span>当日总盈亏</span><strong>--</strong></div><main id="rows"></main><footer><span>移入变清晰 · 约1秒刷新</span><span>' + modeLabel + '</span></footer></body></html>');
                 doc.close();
                 const style = doc.createElement('style');
-                style.textContent = `*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Microsoft YaHei",Arial,sans-serif}html{background:#f1f5f9}body{color:#64748b;background:rgba(255,255,255,.82);border:1px solid rgba(148,163,184,.24);opacity:.40;filter:saturate(.52);transition:opacity .18s ease,filter .18s ease,color .18s ease,background .18s ease}body:hover,body:focus-within{color:#334155;background:rgba(255,255,255,.96);opacity:.97;filter:none}header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:linear-gradient(90deg,rgba(176,108,255,.12),rgba(0,229,255,.04));border-bottom:1px solid rgba(148,163,184,.16)}header b{font-size:13px}header small{display:block;margin-top:2px;color:#64748b;font-size:9px}button{width:27px;height:27px;border:1px solid rgba(148,163,184,.20);border-radius:7px;color:#475569;background:rgba(255,255,255,.60);cursor:pointer}.summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;color:#475569;background:rgba(248,250,252,.72);border-bottom:1px solid rgba(148,163,184,.14);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}.summary strong{font-size:13px;font-weight:900}main{max-height:calc(100vh - 104px);overflow:auto}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:55px;padding:7px 11px 8px;border-bottom:1px solid rgba(148,163,184,.14)}.info,.metrics{display:flex;min-width:0;flex-direction:column;gap:3px}.metrics{align-items:flex-end}.name{overflow:hidden;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.price{font-size:10px;font-weight:600;color:#64748b;font-variant-numeric:tabular-nums}.change{min-width:66px;text-align:right;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}.pnl{font-size:10px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.up{color:#9b69d1}.down{color:#aa8b20}.flat{color:#64748b}body:hover .up,body:focus-within .up{color:#b06cff}body:hover .down,body:focus-within .down{color:#caa500}.empty{padding:28px 12px;text-align:center;color:#64748b;font-size:11px}footer{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;color:#64748b;background:rgba(248,250,252,.72);font-size:9px}`;
+                style.textContent = `*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Microsoft YaHei",Arial,sans-serif}html{background:#f1f5f9}body{color:#64748b;background:rgba(255,255,255,.82);border:1px solid rgba(148,163,184,.24);opacity:.40;filter:saturate(.52);transition:opacity .18s ease,filter .18s ease,color .18s ease,background .18s ease}body:hover,body:focus-within{color:#334155;background:rgba(255,255,255,.96);opacity:.97;filter:none}header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:linear-gradient(90deg,rgba(176,108,255,.12),rgba(0,229,255,.04));border-bottom:1px solid rgba(148,163,184,.16)}header b{font-size:13px}header small{display:block;margin-top:2px;color:#64748b;font-size:9px}button{width:27px;height:27px;border:1px solid rgba(148,163,184,.20);border-radius:7px;color:#475569;background:rgba(255,255,255,.60);cursor:pointer}.summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;color:#475569;background:rgba(248,250,252,.72);border-bottom:1px solid rgba(148,163,184,.14);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}.summary strong{font-size:13px;font-weight:900}main{max-height:calc(100vh - 104px);overflow:auto}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:55px;padding:7px 11px 8px;border-bottom:1px solid rgba(148,163,184,.14)}.info,.metrics{display:flex;min-width:0;flex-direction:column;gap:3px}.metrics{align-items:flex-end}.name{overflow:hidden;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.price{font-size:10px;font-weight:600;color:#64748b;font-variant-numeric:tabular-nums}.change{min-width:66px;text-align:right;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}.pnl{font-size:10px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.up{color:#9b69d1}.down{color:#aa8b20}.flat{color:#64748b}body:hover .up,body:focus-within .up{color:var(--market-rise)}body:hover .down,body:focus-within .down{color:#caa500}.empty{padding:28px 12px;text-align:center;color:#64748b;font-size:11px}footer{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;color:#64748b;background:rgba(248,250,252,.72);font-size:9px}`;
                 doc.head.appendChild(style);
                 const runner = function(initial, storageKey, ledgerKey) {
                     const names = new Map(initial.map(item => [item.code, item.name || item.code]));
@@ -9928,6 +9989,7 @@
 
                     const quoteName = e.target.closest('[data-quote-chart]');
                     if (quoteName) {
+                        quoteName.focus({ preventScroll: true });
                         openQuoteTrend(quoteName.dataset.quoteChart, quoteName.textContent.trim());
                         return;
                     }
@@ -10031,6 +10093,22 @@
                     }
                 });
 
+                document.getElementById('etf-detail-back').addEventListener('click', returnToSectorDetail);
+                document.getElementById('etf-sector-retry').addEventListener('click', () => {
+                    if (activeQuoteChart?.sector) void refreshSectorMembers(activeQuoteChart, true);
+                });
+                document.getElementById('etf-sector-member-search').addEventListener('input', event => {
+                    if (!activeQuoteChart?.sector) return;
+                    activeQuoteChart.sector.query = event.target.value;
+                    document.querySelector('.sector-detail-table').scrollTop = 0;
+                    renderSectorMembers(activeQuoteChart);
+                });
+                document.getElementById('etf-sector-member-sort').addEventListener('change', event => {
+                    if (!activeQuoteChart?.sector) return;
+                    activeQuoteChart.sector.order = event.target.value;
+                    document.querySelector('.sector-detail-table').scrollTop = 0;
+                    renderSectorMembers(activeQuoteChart);
+                });
                 document.querySelector('.etf-detail-periods').addEventListener('click', event => {
                     const button = event.target.closest('[data-etf-detail-period]');
                     const spec = activeQuoteChart;
@@ -10279,6 +10357,7 @@
                 const iopv = positive(78);
                 const tradedAmount = marketNumber(fields[35]?.split('/')[2]);
                 return {
+                    name: quote.name, source: '腾讯行情',
                     price: quote.price || null, prev: quote.prevClose || null, open: quote.open || null,
                     high: positive(33), low: positive(34), lots: marketNumber(fields[6]),
                     amount: Number.isFinite(tradedAmount) ? tradedAmount : marketNumber(fields[37]) * 10000,
@@ -10286,6 +10365,9 @@
                     time: quote.quoteAt, received: Date.now(), average: positive(51), ratio: positive(49), turnover: marketNumber(fields[38]),
                     upLimit: positive(47), downLimit: positive(48), iopv, shares: positive(72), nav: positive(81),
                     premium: iopv && quote.price > 0 ? (quote.price / iopv - 1) * 100 : NaN,
+                    amplitude: marketNumber(fields[43]), pe: marketNumber(fields[39]) || NaN, pb: positive(46),
+                    floatCap: positive(44) > 0 ? positive(44) * 1e8 : NaN,
+                    marketCap: positive(45) > 0 ? positive(45) * 1e8 : NaN,
                     bids: levels(9), asks: levels(19)
                 };
             }
@@ -10331,11 +10413,11 @@
             }
 
             async function fetchEtfDetailSeries(spec, period) {
-                const ticker = getTicker(spec.etfDetail.code);
+                const { ticker, market } = spec.etfDetail;
                 const candles = ETF_DETAIL_K_PERIODS[period];
                 const path = candles ? 'fqkline/get' : period === 1 ? 'minute/query' : 'day/query';
                 const query = new URLSearchParams(candles ? { param: `${ticker},${candles[0]},,,120,qfq` } : { code: ticker });
-                try {
+                if (market === 'CN' || (market === 'HK' && candles)) try {
                     const payload = await fetchJSONWithTimeout(`https://web.ifzq.gtimg.cn/appstock/app/${path}?${query}`, 4200);
                     const data = payload?.data?.[ticker];
                     const adjusted = candles && Array.isArray(data?.['qfq' + candles[0]]);
@@ -10362,17 +10444,22 @@
                 const rows = (candles ? data?.klines : data?.trends)?.map(line => line.split(',')) || [];
                 let prior = NaN;
                 let priorDate = '';
+                let priorTime = 0;
                 const points = candles ? makeEtfDetailCandles(rows) : rows.flatMap(([time, , close, , , volume, , average]) => {
-                    if (!/^\d{4}-\d\d-\d\d (?:09:[3-5]\d|10:[0-5]\d|11:(?:[0-2]\d|30)|1[34]:[0-5]\d|15:00)$/.test(time) ||
-                        !(Number(close) > 0)) return [];
+                    if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(time) || !(Number(close) > 0)) return [];
+                    const clock = time.slice(-5);
+                    if (market === 'CN' && !((clock >= '09:30' && clock <= '11:30') || (clock >= '13:00' && clock <= '15:00'))) return [];
+                    if (market === 'HK' && !((clock >= '09:30' && clock <= '12:00') || (clock >= '13:00' && clock <= '16:10'))) return [];
                     const date = time.slice(0, 10);
-                    const direction = date === priorDate ? Number(close) - prior : NaN;
+                    const since = market === 'NY' ? Date.parse(time.replace(' ', 'T') + ':00+08:00') : 0;
+                    const direction = date === priorDate || (since && since - priorTime === 60000) ? Number(close) - prior : NaN;
+                    priorTime = since;
                     prior = Number(close);
                     priorDate = date;
                     return [{ time, close: prior, volume: marketNumber(volume), average: Number(average) > 0 ? Number(average) : null, direction }];
                 });
                 if (!points.length) throw new Error('行情源暂无曲线');
-                return { points, source: '东方财富', adjustment: candles ? '前复权' : '' };
+                return { points, source: '东方财富', adjustment: candles ? '前复权' : '', previousClose: marketNumber(data?.preClose) };
             }
 
             function etfDetailSize(value, digits = 2) {
@@ -10382,16 +10469,19 @@
                 return value.toLocaleString('zh-CN', { maximumFractionDigits: digits });
             }
 
-            function etfDetailPrice(value) {
-                return Number.isFinite(value) && value > 0 ? value.toFixed(3) : '—';
+            function etfDetailPrice(value, digits = 3) {
+                return Number.isFinite(value) && value > 0 ? value.toFixed(digits) : '—';
             }
 
             function renderEtfDetailQuote(spec) {
                 const detail = spec.etfDetail;
                 const { received, ...quote } = detail.quote || {};
                 const fund = detail.fund || {};
+                const isETF = detail.kind === 'etf';
+                const priceText = value => etfDetailPrice(value, detail.digits);
+                const currency = ({ CN: '元', HK: '港元', NY: '美元' })[detail.market];
                 const timestamp = quote.time ? etfDetailClock.format(quote.time) : '';
-                const opened = isQuoteMarketOpen('CN');
+                const opened = isQuoteMarketOpen(detail.market);
                 const recent = quote.time && Date.now() - quote.time < 18000;
                 const timeText = [
                     opened ? '交易时段' : '非交易时段', timestamp ? '报价 ' + timestamp + '（北京）' : '等待报价',
@@ -10403,11 +10493,17 @@
                 const price = document.getElementById('etf-detail-price');
                 const move = document.getElementById('etf-detail-move');
                 price.className = move.className = globalValueClass(quote.pct);
-                price.textContent = etfDetailPrice(quote.price);
-                const delta = Number.isFinite(quote.delta) ? (quote.delta > 0 ? '+' : '') + quote.delta.toFixed(3) : '—';
+                price.textContent = priceText(quote.price);
+                const delta = Number.isFinite(quote.delta) ? (quote.delta > 0 ? '+' : '') + quote.delta.toFixed(detail.digits) : '—';
                 move.textContent = delta + ' / ' + formatMarketPct(quote.pct);
                 document.getElementById('etf-detail-time').textContent = timeText;
-                const priceCell = (label, value) => [label, etfDetailPrice(value), value > 0 && quote.prev > 0 ? value - quote.prev : NaN];
+                const priceCell = (label, value) => [label, priceText(value), value > 0 && quote.prev > 0 ? value - quote.prev : NaN];
+                if (!isETF) {
+                    const label = quote.name || spec.name;
+                    document.getElementById('etf-trend-title').textContent = label === detail.code ? label + ' · 个股行情' : label + ' · ' + detail.code;
+                    document.getElementById('etf-trend-subtitle').textContent =
+                        [({ CN: 'A 股', HK: '港股', NY: '美股' })[detail.market], quote.source || '等待报价', currency].join(' · ');
+                }
                 const grid = (id, entries) => {
                     document.getElementById(id).innerHTML = entries.map(([name, value, color]) =>
                         `<div><dt>${escapeHTML(name)}</dt><dd class="${globalValueClass(color)}">${escapeHTML(value)}</dd></div>`).join('');
@@ -10415,22 +10511,28 @@
                 grid('etf-detail-stats', [
                     priceCell('昨收', quote.prev), priceCell('今开', quote.open), priceCell('最高', quote.high),
                     priceCell('最低', quote.low), priceCell('均价', quote.average),
-                    ['成交量（手）', etfDetailSize(quote.lots)], ['成交额（元）', etfDetailSize(quote.amount)],
+                    [`成交量（${detail.unit}）`, etfDetailSize(quote.lots)], [`成交额（${currency}）`, etfDetailSize(quote.amount)],
                     ['量比', etfDetailSize(quote.ratio)], ['换手率', Number.isFinite(quote.turnover) ? quote.turnover.toFixed(2) + '%' : '—'],
-                    ['涨停 / 跌停价', etfDetailPrice(quote.upLimit) + ' / ' + etfDetailPrice(quote.downLimit)]
+                    detail.market === 'CN' ? ['涨停 / 跌停价', priceText(quote.upLimit) + ' / ' + priceText(quote.downLimit)] :
+                        ['52 周高 / 低', priceText(quote.high52) + ' / ' + priceText(quote.low52)]
                 ]);
                 const netValue = marketNumber(fund.DWJZ) > 0 ? marketNumber(fund.DWJZ) : quote.nav;
                 const fundReturn = marketNumber(fund.SYL_1N);
-                grid('etf-detail-fund', [
+                grid('etf-detail-fund', isETF ? [
                     ['盘中参考净值（IOPV）', Number.isFinite(quote.iopv) ? quote.iopv.toFixed(4) : '—'],
                     ['折溢价率', formatMarketPct(quote.premium), quote.premium],
                     ['最新份额（份）', etfDetailSize(quote.shares)],
                     ['单位净值' + (fund.FSRQ ? ' · ' + fund.FSRQ : ''), Number.isFinite(netValue) ? netValue.toFixed(4) : '—'],
                     ['近一年收益', formatMarketPct(fundReturn), fundReturn],
                     ['跟踪指数', [fund.INDEXNAME, fund.INDEXCODE].filter(Boolean).join(' · ') || '—']
+                ] : [
+                    [`总市值（${currency}）`, etfDetailSize(quote.marketCap, 2)], [`流通市值（${currency}）`, etfDetailSize(quote.floatCap, 2)],
+                    ['市盈率', etfDetailSize(quote.pe)], ['市净率', etfDetailSize(quote.pb)],
+                    ['振幅', Number.isFinite(quote.amplitude) ? quote.amplitude.toFixed(2) + '%' : '—']
                 ]);
-                const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && quote.prev > 0 ? cell.price - quote.prev : NaN)}">${etfDetailPrice(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
-                document.getElementById('etf-detail-order-book').innerHTML =
+                const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && quote.prev > 0 ? cell.price - quote.prev : NaN)}">${priceText(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
+                document.getElementById('etf-detail-order-book').innerHTML = !isETF && !quote.asks && !quote.bids ?
+                    '<tr><td colspan="3">公开源暂未返回五档委托</td></tr>' :
                     ETF_DETAIL_BOOK_LEVELS.slice().reverse().map(number => levelRow('卖', number, quote.asks?.[number - 1])).join('') +
                     ETF_DETAIL_BOOK_LEVELS.map(number => levelRow('买', number, quote.bids?.[number - 1])).join('');
                 renderEtfDetailTape(spec);
@@ -10440,7 +10542,7 @@
                 const detail = spec.etfDetail;
                 const body = document.getElementById('etf-detail-tape');
                 body.innerHTML = detail.tape?.length ? detail.tape.slice(0, 12).map(trade =>
-                    `<tr><td>${trade.time}</td><td class="${globalValueClass(trade.price - detail.tapePrevClose)}">${etfDetailPrice(trade.price)}</td><td>${trade.volume.toLocaleString('zh-CN')}</td></tr>`).join('') :
+                    `<tr><td>${trade.time}</td><td class="${globalValueClass(trade.price - detail.tapePrevClose)}">${etfDetailPrice(trade.price, detail.digits)}</td><td>${trade.volume.toLocaleString('zh-CN')}</td></tr>`).join('') :
                     '<tr><td colspan="3">暂无成交明细</td></tr>';
                 document.getElementById('etf-detail-tape-status').textContent =
                     detail.channels.tape?.failed ? detail.tape ? '刷新失败 · 保留上次返回' : '公开源暂未返回成交明细' :
@@ -10459,7 +10561,7 @@
                         const center = x.getPixelForValue(index);
                         const open = y.getPixelForValue(bar.open);
                         const close = y.getPixelForValue(bar.close);
-                        ctx.strokeStyle = ctx.fillStyle = bar.direction > 0 ? '#b4232a' : bar.direction < 0 ? '#08734e' : '#66788e';
+                        ctx.strokeStyle = ctx.fillStyle = bar.direction > 0 ? '#6d28d9' : bar.direction < 0 ? '#08734e' : '#66788e';
                         ctx.beginPath();
                         ctx.moveTo(center, y.getPixelForValue(bar.high));
                         ctx.lineTo(center, y.getPixelForValue(bar.low));
@@ -10496,16 +10598,23 @@
                     empty.textContent = points.length ? '图表组件未加载' : failed ? '公开源暂未返回曲线数据' : '正在读取曲线…';
                     return;
                 }
-                const prev = !candle && spec.days === 1 && detail.quote?.prev && detail.quote.time &&
-                    getChinaDateString(new Date(detail.quote.time)) === points.at(-1).time.slice(0, 10) ? detail.quote.prev : null;
+                const intraday = spec.days === 1;
+                const quoteInSession = detail.quote?.time &&
+                    getChinaDateString(new Date(detail.quote.time)) === points.at(-1).time.slice(0, 10);
+                const prev = intraday ? entry.previousClose > 0 ? entry.previousClose : quoteInSession ? detail.quote.prev : null : null;
+                const priceText = value => etfDetailPrice(value, detail.digits);
                 const display = JSON.stringify([spec.days, prev, points]);
                 if (detail.chartDisplay === display) return;
                 detail.chartDisplay = display;
                 destroyEtfDetailCharts(detail);
                 const labels = points.map(point => point.time);
-                const colors = points.map(point => point.direction < 0 ? '#198665' : point.direction > 0 ? '#cf4650' : '#9baabc');
+                const colors = points.map(point => point.direction < 0 ? '#08734e' : point.direction > 0 ? '#6d28d9' : '#9baabc');
                 const close = { label: candle ? '收盘' : '成交价', data: points.map(point => point.close),
-                    borderColor: candle ? 'transparent' : '#1c61b5', pointRadius: points.length === 1 ? 2 : 0, borderWidth: 1.6 };
+                    borderColor: candle ? 'transparent' : '#1c61b5',
+                    segment: prev ? { borderColor: context => {
+                        const deviation = context.p1.parsed.y - prev;
+                        return deviation > 0 ? '#6d28d9' : deviation < 0 ? '#08734e' : '#52677e';
+                    } } : undefined, pointRadius: points.length === 1 ? 2 : 0, borderWidth: 1.6 };
                 const series = [close];
                 if (!candle && points.some(point => Number.isFinite(point.average))) {
                     series.push({ label: '均价', data: points.map(point => point.average), borderColor: '#a76612', pointRadius: 0, borderWidth: 1.3 });
@@ -10518,7 +10627,7 @@
                     } } });
                 const chartOptions = { responsive: true, maintainAspectRatio: false, animation: false,
                     interaction: { mode: 'index', intersect: false } };
-                const y = { ticks: { maxTicksLimit: 6, callback: etfDetailPrice } };
+                const y = { ticks: { maxTicksLimit: 6, callback: priceText } };
                 if (candle) {
                     const low = Math.min(...points.map(point => point.low));
                     const high = Math.max(...points.map(point => point.high));
@@ -10533,27 +10642,27 @@
                         tooltip: { callbacks: {
                             label: item => {
                                 const point = points[item.dataIndex];
-                                if (candle) return [`开 ${etfDetailPrice(point.open)} · 收 ${etfDetailPrice(point.close)}`,
-                                    `高 ${etfDetailPrice(point.high)} · 低 ${etfDetailPrice(point.low)}`];
+                                if (candle) return [`开 ${priceText(point.open)} · 收 ${priceText(point.close)}`,
+                                    `高 ${priceText(point.high)} · 低 ${priceText(point.low)}`];
                                 const move = prev && item.datasetIndex === 0 ?
                                     ' · ' + formatMarketPct((point.close / prev - 1) * 100) : '';
-                                return `${item.dataset.label} ${etfDetailPrice(item.parsed.y)}${move}`;
+                                return `${item.dataset.label} ${priceText(item.parsed.y)}${move}`;
                             },
-                            afterBody: items => items.length ? '成交量 ' + etfDetailSize(points[items[0].dataIndex].volume, 0) + ' 手' : ''
+                            afterBody: items => items.length ? '成交量 ' + etfDetailSize(points[items[0].dataIndex].volume, 0) + ' ' + detail.unit : ''
                         } }
                     } }
                 }));
                 detail.charts.push(new Chart(document.getElementById('etf-detail-volume-chart'), {
-                    type: 'bar', data: { labels, datasets: [{ label: '成交量（手）', data: points.map(point => point.volume),
+                    type: 'bar', data: { labels, datasets: [{ label: `成交量（${detail.unit}）`, data: points.map(point => point.volume),
                         backgroundColor: colors, categoryPercentage: 0.96, barPercentage: 0.95 }] },
                     options: { ...chartOptions, scales: { x: x(true), y: { ticks: { maxTicksLimit: 3, callback: value => etfDetailSize(value, 1) } } },
-                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => etfDetailSize(item.parsed.y, 0) + ' 手' } } } }
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => etfDetailSize(item.parsed.y, 0) + ' ' + detail.unit } } } }
                 }));
             }
 
             function refreshEtfDetail(spec, force) {
                 const detail = spec.etfDetail;
-                const opened = isQuoteMarketOpen('CN');
+                const opened = isQuoteMarketOpen(detail.market);
                 const period = spec.days;
                 const interval = opened ? 1000 : 60000;
                 const request = (key, periodMs, read, accept, paint) => {
@@ -10571,7 +10680,7 @@
                         if (activeQuoteChart === spec) paint(spec);
                     });
                 };
-                const batch = latestDataMap[detail.code]?.etfDetail;
+                const batch = detail.kind === 'etf' ? latestDataMap[detail.code]?.etfDetail : null;
                 const acceptQuote = quote => {
                     const previous = detail.quote;
                     if (quote && (!previous || (quote.time || 0) > (previous.time || 0) ||
@@ -10581,16 +10690,10 @@
                 if (batch?.price && Date.now() - batch.received < interval * 1.5) {
                     if (detail.channels.quote) detail.channels.quote.failed = false;
                 } else {
-                    request('quote', interval, async () => {
-                        const response = await fetch(`https://qt.gtimg.cn/q=${getTicker(detail.code)}`,
-                            { cache: 'no-store', signal: AbortSignal.timeout(4200) });
-                        if (!response.ok) throw new Error('报价未返回');
-                        const result = parseQuote(new TextDecoder('gbk').decode(await response.arrayBuffer()), detail.code)?.etfDetail;
-                        if (!result?.price) throw new Error('报价为空');
-                        return result;
-                    }, acceptQuote, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
+                    request('quote', interval, () => fetchInstrumentDetailQuote(spec), acceptQuote,
+                        target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
                 }
-                request('fund', detail.fund ? 900000 : 60000, async () => {
+                if (detail.kind === 'etf') request('fund', detail.fund ? 900000 : 60000, async () => {
                     const params = new URLSearchParams({ FCODE: detail.code, deviceid: 'Wap', plat: 'Wap', product: 'EFund', version: '2.0.0' });
                     const payload = await fetchJSONWithTimeout(`https://fundmobapi.eastmoney.com/FundMNewApi/FundMNBasicInformation?${params}`, 5000);
                     if (String(payload?.Datas?.FCODE) !== detail.code) throw new Error('基金资料未返回');
@@ -10608,8 +10711,10 @@
                     }).filter(trade => /^\d\d:\d\d:\d\d$/.test(trade.time) && trade.price > 0 && trade.volume > 0).reverse();
                     return { tape, prevClose: marketNumber(data.prePrice) };
                 }, result => { detail.tape = result.tape; detail.tapePrevClose = result.prevClose; }, renderEtfDetailTape);
-                request('chart' + period, interval, () => fetchEtfDetailSeries(spec, period),
-                    result => { detail.series[period] = result; }, renderEtfDetailChart);
+                request('chart' + period, interval, () => fetchEtfDetailSeries(spec, period), result => {
+                    if (detail.series[period]?.points.at(-1)?.time > result.points.at(-1).time) throw new Error('曲线时间早于上次');
+                    detail.series[period] = result;
+                }, renderEtfDetailChart);
                 renderEtfDetailQuote(spec);
                 renderEtfDetailChart(spec);
             }
@@ -10621,11 +10726,151 @@
                     latestDataMap[code]?.name || item.name || code);
             }
 
-            function openQuoteTrend(id, name) {
+            function stockInstrumentForQuote(id) {
+                const code = id.slice(id.indexOf('.') + 1);
+                if (/^1\.6\d{5}$/.test(id)) return { code, ticker: 'sh' + code, market: 'CN' };
+                if (/^0\.(?:00|30)\d{4}$/.test(id)) return { code, ticker: 'sz' + code, market: 'CN' };
+                if (/^0\.(?:[48]\d|92)\d{4}$/.test(id)) return { code, ticker: 'bj' + code, market: 'CN' };
+                if (/^116\.\d{5}$/.test(id)) return { code, ticker: 'hk' + code, market: 'HK' };
+                if (/^10[567]\.[A-Z][A-Z0-9]*(?:[.-][A-Z])?$/.test(id)) {
+                    return { code, ticker: 'us' + code.replace('-', '.'), market: 'NY' };
+                }
+                return null;
+            }
+
+            async function fetchInstrumentDetailQuote(spec) {
+                const { code, ticker, market } = spec.etfDetail;
+                if (market === 'CN') {
+                    try {
+                        const response = await fetch('https://qt.gtimg.cn/q=' + ticker,
+                            { cache: 'no-store', signal: AbortSignal.timeout(4200) });
+                        if (!response.ok) throw new Error('报价未返回');
+                        const text = new TextDecoder('gbk').decode(await response.arrayBuffer());
+                        const match = [...text.matchAll(/v_([^=\s]+)="([^"]*)"/g)].find(row => row[1] === ticker);
+                        const fields = match?.[2].split('~');
+                        const result = match && parseQuote(match[0], code);
+                        if (fields?.[2] !== code || !(result?.price > 0)) throw new Error('报价为空');
+                        return result.etfDetail || parseEtfDetailQuote(fields, result);
+                    } catch (error) {}
+                }
+                const params = new URLSearchParams({ secid: spec.id, fltt: '2', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c',
+                    fields: 'f43,f44,f45,f46,f47,f48,f50,f51,f52,f57,f58,f60,f86,f116,f117,f162,f167,f168,f169,f170,f171' });
+                const result = await fetchJSONWithTimeout('https://push2.eastmoney.com/api/qt/stock/get?' + params, 4200);
+                const d = result?.data;
+                const price = marketNumber(d?.f43);
+                if (result?.rc !== 0 || String(d?.f57) !== code || !(price > 0)) throw new Error('报价为空');
+                const lots = marketNumber(d.f47);
+                const amount = marketNumber(d.f48);
+                return {
+                    name: d.f58, price, prev: marketNumber(d.f60), open: marketNumber(d.f46),
+                    high: marketNumber(d.f44), low: marketNumber(d.f45), lots, amount,
+                    delta: marketNumber(d.f169), pct: marketNumber(d.f170),
+                    time: normalizeQuoteTime(d.f86), received: Date.now(), ratio: marketNumber(d.f50),
+                    average: lots > 0 && amount > 0 ? amount / (lots * (market === 'CN' ? 100 : 1)) : null,
+                    turnover: marketNumber(d.f168), amplitude: marketNumber(d.f171),
+                    upLimit: market === 'CN' ? marketNumber(d.f51) : null,
+                    downLimit: market === 'CN' ? marketNumber(d.f52) : null,
+                    high52: market === 'CN' ? null : marketNumber(d.f51), low52: market === 'CN' ? null : marketNumber(d.f52),
+                    marketCap: marketNumber(d.f116), floatCap: marketNumber(d.f117),
+                    pe: marketNumber(d.f162) || NaN, pb: marketNumber(d.f167) || NaN,
+                    source: '东方财富'
+                };
+            }
+
+            function renderSectorMembers(spec) {
+                if (activeQuoteChart !== spec) return;
+                const view = spec.sector;
+                const group = sectorData.find(item => item.code === view.code);
+                const summary = document.getElementById('etf-sector-detail-summary');
+                summary.innerHTML = group ? `板块 <strong class="${globalValueClass(group.changePct)}">${formatMarketPct(group.changePct)}</strong>
+                    <span class="global-rise">涨 ${group.riseCount}</span> · <span class="global-fall">跌 ${group.fallCount}</span>` :
+                    view.rows.length ? `已取得 ${view.rows.length} 只成分股` : '';
+                const query = view.query.trim().toLowerCase();
+                const direction = view.order === 'fall' ? 1 : -1;
+                const key = view.order === 'amount' ? 'amount' : 'pct';
+                const comparable = value => Number.isFinite(value) ? value : -direction * Infinity;
+                const rows = view.rows.filter(row => !query || (row.code + ' ' + row.name).toLowerCase().includes(query))
+                    .sort((a, b) => direction * (comparable(a[key]) - comparable(b[key])) || a.code.localeCompare(b.code));
+                const body = document.getElementById('etf-sector-members');
+                const focusedId = body.contains(document.activeElement) ? document.activeElement.dataset.quoteChart : '';
+                const html = rows.map(row => {
+                    const price = number => Number.isFinite(number) ? number.toFixed(2) : '—';
+                    const move = Number.isFinite(row.delta) && row.delta > 0 ? '+' + price(row.delta) : price(row.delta);
+                    return `<tr><th scope="row">${marketTrendButton(row.id, row.name)}<small>${row.code}</small></th>
+                        <td>${row.price > 0 ? price(row.price) : '—'}</td>
+                        <td class="${globalValueClass(row.pct)}">${formatMarketPct(row.pct)}</td>
+                        <td class="${globalValueClass(row.delta)}">${move}</td>
+                        <td>${etfDetailSize(row.amount)}</td><td>${Number.isFinite(row.turnover) ? row.turnover.toFixed(2) + '%' : '—'}</td></tr>`;
+                }).join('');
+                const empty = query && view.rows.length ? '没有符合搜索条件的股票' :
+                    view.failed ? '暂未取得板块成分股，请重试或查看板块原页' : '正在读取板块成分股…';
+                const display = html || `<tr><td colspan="6">${empty}</td></tr>`;
+                if (view.rendered !== display || !view.mounted) {
+                    const scroll = body.closest('.sector-detail-table');
+                    const top = scroll.scrollTop;
+                    const left = scroll.scrollLeft;
+                    body.innerHTML = display;
+                    scroll.scrollTop = top;
+                    scroll.scrollLeft = left;
+                    if (focusedId) body.querySelector(`[data-quote-chart="${focusedId}"]`)?.focus({ preventScroll: true });
+                    view.rendered = display;
+                    view.mounted = true;
+                }
+                document.getElementById('etf-sector-retry').disabled = Boolean(view.busy);
+                const status = [
+                    view.rows.length ? `显示 ${rows.length} / ${view.expected || view.rows.length} 只` : '',
+                    view.at ? `上次获取 ${marketClock(view.at)}（北京）` : '',
+                    view.partial ? '部分成分股暂未返回' : '', view.delayed ? '延迟源' : '',
+                    view.failed && view.at ? '刷新失败 · 保留上次行情' : ''
+                ].filter(Boolean).join(' · ');
+                document.getElementById('etf-sector-detail-status').textContent = status;
+            }
+
+            async function refreshSectorMembers(spec, force) {
+                const view = spec.sector;
+                const interval = isQuoteMarketOpen('CN') ? (view.failed ? 8000 : QUOTE_REFRESH_INTERVAL_MS) : 60000;
+                if (view.busy || (!force && Date.now() - (view.attempt || 0) < interval - 50)) return;
+                view.attempt = Date.now();
+                view.busy = true;
+                renderSectorMembers(spec);
+                try {
+                    const snapshot = await loadMarketList({
+                        filter: 'b:' + view.code, sort: 'f12', order: 1, fields: 'f2,f3,f4,f6,f8,f12,f13,f14'
+                    });
+                    const rows = snapshot.rows.flatMap(row => {
+                        const code = String(row.f12);
+                        if (!/^\d{6}$/.test(code) || !row.f14) return [];
+                        const id = /^[48]|^92/.test(code) ? '0.' + code :
+                            ['0', '1'].includes(String(row.f13)) ? row.f13 + '.' + code : getEastmoneySecId(code);
+                        return [{ id, code, name: String(row.f14), price: marketNumber(row.f2), pct: marketNumber(row.f3),
+                            delta: marketNumber(row.f4), amount: marketNumber(row.f6), turnover: marketNumber(row.f8) }];
+                    });
+                    if (!rows.length || (snapshot.partial && view.rows.length && !view.partial)) throw new Error('成分股数据未完整返回');
+                    Object.assign(view, { rows, at: Date.now(), expected: snapshot.expected, partial: snapshot.partial, delayed: snapshot.delayed, failed: false });
+                } catch {
+                    view.failed = true;
+                } finally {
+                    view.busy = false;
+                    renderSectorMembers(spec);
+                }
+            }
+
+            function returnToSectorDetail() {
+                const current = activeQuoteChart;
+                if (!current?.parentSector) return;
+                const parent = current.parentSector;
+                openQuoteTrend(parent.id, parent.name, { restoreSector: parent });
+                const container = document.querySelector('.sector-detail-table');
+                container.scrollTop = parent.sector.scrollTop;
+                container.scrollLeft = parent.sector.scrollLeft;
+                container.querySelector(`[data-quote-chart="${current.id}"]`)?.focus({ preventScroll: true });
+            }
+
+            function openQuoteTrend(id, name, { restoreSector } = {}) {
                 if (!/^(?:\d+\.[\w.-]+|TV\.(?:RTY1|SOX1)|yield\.\d+)$/.test(id)) return;
                 const yieldChart = id.startsWith('yield.');
                 const period = document.getElementById('etf-popup-period');
-                period.value = '1';
+                period.value = String(restoreSector?.days || 1);
                 const futureHistory = FUTURE_HISTORY_LINKS[id];
                 period.parentElement.hidden = yieldChart || Boolean(futureHistory);
                 const history = document.getElementById('etf-popup-future-history');
@@ -10637,17 +10882,48 @@
                 const modal = document.getElementById('etf-trend-modal');
                 const detail = document.getElementById('etf-quote-detail');
                 const holding = /^[01]\.[15]\d{5}$/.test(id) && holdings.find(row => getEastmoneySecId(row.code) === id);
-                activeQuoteChart = { id, name, yieldChart, days: yieldChart ? 0 : 1, previousFocus: document.activeElement };
-                modal.classList.toggle('etf-detail-mode', Boolean(holding));
-                modal.querySelector('[data-simple-quote]').hidden = Boolean(holding);
-                detail.hidden = !holding;
-                if (holding) {
-                    const code = holding.code;
-                    const preferredName = latestDataMap[code]?.name;
-                    const label = preferredName && preferredName !== code ? preferredName : holding.name || name;
-                    activeQuoteChart.etfDetail = { code, charts: [], series: {}, channels: {} };
-                    document.getElementById('etf-trend-title').textContent = label === code ? code + ' · ETF 行情' : label + ' · ' + code;
-                    document.getElementById('etf-trend-subtitle').textContent = '持仓 ETF · 腾讯行情 / 东方财富';
+                const stock = stockInstrumentForQuote(id);
+                const instrument = holding ? { code: holding.code, ticker: getTicker(holding.code), market: 'CN', kind: 'etf' } : stock;
+                const sector = /^90\.BK\d+$/i.test(id) ? id.slice(3).toUpperCase() : '';
+                const parentSector = stock && activeQuoteChart?.sector && document.getElementById('etf-sector-members').contains(document.activeElement)
+                    ? activeQuoteChart : null;
+                if (parentSector) {
+                    const table = document.querySelector('.sector-detail-table');
+                    parentSector.sector.scrollLeft = table.scrollLeft;
+                    parentSector.sector.scrollTop = table.scrollTop;
+                }
+                activeQuoteChart = restoreSector || { id, name, yieldChart, days: yieldChart ? 0 : 1,
+                    previousFocus: parentSector?.previousFocus || document.activeElement, parentSector };
+                modal.classList.toggle('etf-detail-mode', Boolean(instrument));
+                modal.classList.toggle('sector-detail-mode', Boolean(sector));
+                modal.querySelector('[data-simple-quote]').hidden = Boolean(instrument);
+                document.getElementById('etf-sector-detail').hidden = !sector;
+                document.getElementById('etf-detail-back').hidden = !parentSector;
+                detail.hidden = !instrument;
+                if (sector) {
+                    const view = activeQuoteChart.sector ||= { code: sector, rows: [], query: '', order: 'rise' };
+                    view.mounted = false;
+                    document.getElementById('etf-sector-member-search').value = view.query;
+                    document.getElementById('etf-sector-member-sort').value = view.order;
+                    document.getElementById('etf-sector-source').href = 'https://quote.eastmoney.com/bk/90.' + sector + '.html';
+                    renderSectorMembers(activeQuoteChart);
+                    if (!restoreSector) {
+                        const table = document.querySelector('.sector-detail-table');
+                        table.scrollLeft = table.scrollTop = 0;
+                    }
+                }
+                if (instrument) {
+                    const { code, market } = instrument;
+                    const preferredName = holding && latestDataMap[code]?.name;
+                    const label = preferredName && preferredName !== code ? preferredName : holding?.name || name;
+                    const unit = market === 'CN' ? '手' : '股';
+                    activeQuoteChart.etfDetail = { ...instrument, unit, digits: holding || market === 'HK' ? 3 : 2,
+                        kind: holding ? 'etf' : 'stock', charts: [], series: {}, channels: {} };
+                    detail.setAttribute('aria-label', holding ? 'ETF 行情明细' : '个股行情明细');
+                    document.getElementById('etf-trend-title').textContent = label === code ? code + ' · 行情' : label + ' · ' + code;
+                    document.getElementById('etf-trend-subtitle').textContent = holding ? '持仓 ETF · 腾讯行情 / 东方财富' :
+                        ({ CN: 'A 股', HK: '港股', NY: '美股' })[market] + ' · 正在读取行情';
+                    ['chart', 'order', 'tape'].forEach(key => { document.getElementById('etf-detail-' + key + '-unit').textContent = unit; });
                     detail.querySelectorAll('[data-etf-detail-period]').forEach(item =>
                         item.setAttribute('aria-pressed', String(item.dataset.etfDetailPeriod === '1')));
                 }
@@ -10701,7 +10977,7 @@
                     trendChart = null;
                     return;
                 }
-                const color = quote?.change < 0 ? '#08734e' : '#b4232a';
+                const color = quote?.change < 0 ? '#08734e' : quote?.change > 0 ? '#6d28d9' : '#52677e';
                 const visible = compactTrendPoints(points, 0, points.length - 1);
                 const data = { labels: visible.map(point => point.time), datasets: [{ label: name, data: visible.map(point => point.value),
                     borderColor: color, borderWidth: 1.6, pointRadius: visible.length <= 2 ? 3 : 0 }] };
@@ -10723,6 +10999,7 @@
                     refreshEtfDetail(spec, force);
                     return;
                 }
+                if (spec.sector) void refreshSectorMembers(spec, force);
                 const { id, days, yieldChart } = spec;
                 const daily = yieldChart || days === -1;
                 const entry = quoteChartCacheEntry(id, days);
@@ -11734,7 +12011,7 @@
             const LIMIT_PAGE_SIZE = 200;
             const marketStatus = {};
             const STOCK_BREADTH_INDEXES = ['1.000002', '0.399107'];
-            const STOCK_BREADTH_SERIES = [['up', '上涨', '#b42332'], ['down', '下跌', '#06734d'], ['flat', '平盘', '#475569']];
+            const STOCK_BREADTH_SERIES = [['up', '上涨', '#6d28d9'], ['down', '下跌', '#08734e'], ['flat', '平盘', '#475569']];
             const STOCK_BREADTH_CACHE = 'etf_stock_breadth_v1';
             const stockBreadth = { latest: null, days:{}, chart: null, selected:'', requestAt:0, busy:false };
 
@@ -11742,8 +12019,8 @@
                 return value === null || value === undefined || value === '' || value === '-' ? NaN : Number(value);
             }
 
-            function marketClock() {
-                return new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+            function marketClock(at = Date.now()) {
+                return new Date(at).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
             }
 
             function requestMarketJSON(url) {
@@ -12144,7 +12421,7 @@
                 label.textContent = `${before.time} → ${after.time}${daily ? '' : '（北京）'} · ${after.value.toFixed(asset.digits)} ${asset.unit}` +
                     (state?.failed ? ' · 保留上次数据' : '');
                 const visible = compactTrendPoints(points, start, end);
-                const color = after.value < before.value ? '#08734e' : after.value > before.value ? '#b4232a' : '#345c95';
+                const color = after.value < before.value ? '#08734e' : after.value > before.value ? '#6d28d9' : '#345c95';
                 const data = { labels: visible.map(point => point.time), datasets: [
                     { label: asset.name, data: visible.map(point => point.value), borderColor: color, borderWidth: 1.6, pointRadius: 0 }
                 ] };
@@ -13432,7 +13709,7 @@
                 if (!items.length) return '<p class="market-empty">暂无符合条件的行业板块</p>';
                 return items.map(item => `<div class="sector-row">
                     <div><div class="sector-name">${marketTrendButton('90.' + item.code, item.name)}</div>
-                    <div class="sector-meta">${item.leaderName ? `领涨 ${escapeHTML(item.leaderName)} ${formatMarketPct(item.leaderChangePct)} · ` : ''}涨${item.riseCount}/跌${item.fallCount} · 净额 ${formatFlow(item.mainNetInflow)}</div></div>
+                    <div class="sector-meta">${item.leaderName ? `领涨 ${escapeHTML(item.leaderName)} <span class="${globalValueClass(item.leaderChangePct)}">${formatMarketPct(item.leaderChangePct)}</span> · ` : ''}涨${item.riseCount}/跌${item.fallCount} · 净额 ${formatFlow(item.mainNetInflow)}</div></div>
                     <div><div class="sector-change ${direction}">${formatMarketPct(item.changePct)}</div>
                     <div class="sector-score">异动强度 ${getSectorSignalScore(item).toFixed(0)}</div></div>
                 </div>`).join('');
@@ -13769,7 +14046,7 @@
                         </div>
                         <div class="stock-flow-value ${direction}">
                             <div class="stock-flow-amount">${formatFlow(item.mainNetInflow)}</div>
-                            <div class="stock-flow-ratio">净占比 ${ratioText}</div>
+                            <div class="stock-flow-ratio">净占比 <span class="${globalValueClass(item.mainNetRatio)}">${ratioText}</span></div>
                         </div>
                     </div>`;
                 }).join('');
