@@ -668,6 +668,7 @@
     border-radius: 10px;
 }
 
+#etf-strategy-lab .strategy-tab,
 #etf-strategy-lab button,
 #etf-strategy-lab input,
 #etf-strategy-lab select,
@@ -676,6 +677,7 @@
     outline: none;
 }
 
+#etf-strategy-lab .strategy-tab:focus-visible,
 #etf-strategy-lab button:focus-visible,
 #etf-strategy-lab input:focus-visible,
 #etf-strategy-lab select:focus-visible,
@@ -899,7 +901,13 @@
         font-size: 16px;
     }
 
-        #etf-strategy-lab button {
+    #etf-strategy-lab .strategy-lab-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #etf-strategy-lab .strategy-tab,
+    #etf-strategy-lab button {
         min-height: 44px;
     }
 
@@ -914,6 +922,10 @@
 }
 
 @media (max-width: 420px) {
+    #etf-strategy-lab .strategy-lab-tabs {
+        grid-template-columns: 1fr;
+    }
+
     #etf-strategy-lab .backtest-metrics,
     #etf-strategy-lab .strategy-heatmap-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1459,6 +1471,14 @@
             border-top: 1px dashed #d8c9f2;
             padding-top: 12px;
         }
+        .etf-inner .strategy-lab-tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px; }
+        .etf-inner .strategy-tab {
+            border:1px solid #d9ccff; background:#fff; color:#5b3b8c; border-radius:999px;
+            padding:5px 11px; font-size:11px; font-weight:700; cursor:pointer;
+        }
+        .etf-inner .strategy-tab.active { background:#7c3aed; color:#fff; border-color:#7c3aed; }
+        .etf-inner .strategy-view { display:none; }
+        .etf-inner .strategy-view.active { display:block; }
         .etf-inner .strategy-config-grid {
             display:grid; grid-template-columns:repeat(5,minmax(125px,1fr)); gap:8px;
             background:rgba(255,255,255,.82); border:1px solid #e8e2f4; border-radius:11px; padding:10px;
@@ -2301,17 +2321,10 @@
         .trend-overview > div, .trend-funnel > div { border: 1px solid #dbe2f0; border-radius: 9px; padding: 8px 10px; background: #fff; min-width: 0; }
         .trend-overview dt, .trend-funnel dt { color: #475b74; font-size: 12px; }
         .trend-overview dd, .trend-funnel dd { font-size: 14px; line-height: 1.38; margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
-        .trend-section-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-        .trend-section-links a {
-            display: grid; place-items: center; min-height: 34px; padding: 5px 7px; text-align: center;
-            color: #2d405c; background: #e9edf6; border: 1px solid #dbe2f0; border-radius: 7px;
-            font-size: 13px; font-weight: 650; text-decoration: none;
-        }
-        .trend-section-links a:hover, .trend-section-links a:focus-visible { color: #493477; background: #f0eafa; }
-        .trend-workspace-pane, #etf-strategy-lab .strategy-view { margin-top: 12px; min-width: 0; scroll-margin-top: 88px; }
-        .trend-workspace-pane { padding: 12px; border: 1px solid #dbe2f0; border-radius: 11px; background: #fff; }
-        #etf-strategy-lab .strategy-view + .strategy-view { border-top: 1px solid #dbe2f0; padding-top: 12px; }
-        #etf-strategy-lab .strategy-view > h4 { margin-bottom: 6px; font-size: 15px; }
+        .trend-workspace-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: #e9edf6; border-radius: 10px; padding: 4px; }
+        .trend-workspace-tabs button { cursor: pointer; color: #2d405c; background: transparent; border: 0; border-radius: 7px; padding: 8px 3px; font: inherit; font-size: 14px; font-weight: 650; }
+        .trend-workspace-tabs button[aria-selected="true"] { color: #fff; background: #493477; }
+        .trend-workspace-pane { margin-top: 12px; min-width: 0; }
         .trend-section-head { align-items: end; margin-bottom: 8px; }
         .trend-section-head h3 { font-size: 16px; }
         .trend-workspace select, .trend-workspace input[type="search"] {
@@ -2358,9 +2371,7 @@
         @media (max-width: 700px) {
             #etf-ai-strategy-panel.trend-workspace { padding: 10px; }
             .trend-overview, .trend-funnel, .trend-workspace .trend-paper-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .trend-section-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .trend-workspace-pane { padding: 9px; }
-            .trend-workspace-pane, #etf-strategy-lab .strategy-view { scroll-margin-top: 96px; }
+            .trend-workspace-tabs button { font-size: 13px; }
             .trend-definitions { grid-template-columns: 1fr; gap: 3px; }
             .trend-definitions dd { margin-bottom: 6px; }
         }
@@ -3877,6 +3888,67 @@
         }
     }
 
+    function setActiveTab(name, focusTab) {
+        var root = byId(ROOT_ID);
+        if (!root) return;
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-strategy-view]'));
+        var selected = null;
+        tabs.forEach(function(tab) {
+            var active = tab.dataset.strategyView === name;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+            tab.setAttribute('tabindex', active ? '0' : '-1');
+            if (active) selected = tab;
+            var view = byId('etf-strategy-view-' + tab.dataset.strategyView);
+            if (view) {
+                view.classList.toggle('active', active);
+                view.hidden = !active;
+            }
+        });
+        if (focusTab && selected) selected.focus();
+        if (name === 'performance') resizeCharts();
+    }
+
+    function bindTabs(root) {
+        var tabList = root.querySelector('.strategy-lab-tabs');
+        if (!tabList) return;
+        tabList.setAttribute('role', 'tablist');
+        tabList.setAttribute('aria-label', '策略实验室视图');
+        var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[data-strategy-view]'));
+        tabs.forEach(function(tab, index) {
+            var name = tab.dataset.strategyView;
+            var view = byId('etf-strategy-view-' + name);
+            var tabId = tab.id || 'etf-strategy-tab-' + name;
+            tab.id = tabId;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', view ? view.id : '');
+            tab.setAttribute('aria-selected', String(tab.classList.contains('active')));
+            tab.setAttribute('tabindex', tab.classList.contains('active') ? '0' : '-1');
+            if (view) {
+                view.setAttribute('role', 'tabpanel');
+                view.setAttribute('aria-labelledby', tabId);
+                view.hidden = !tab.classList.contains('active');
+            }
+            tab.onclick = function() {
+                setActiveTab(name, false);
+            };
+            tab.onkeydown = function(event) {
+                var current = tabs.indexOf(tab);
+                var next = null;
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % tabs.length;
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + tabs.length) % tabs.length;
+                if (event.key === 'Home') next = 0;
+                if (event.key === 'End') next = tabs.length - 1;
+                if (next === null) return;
+                event.preventDefault();
+                setActiveTab(tabs[next].dataset.strategyView, true);
+            };
+            if (index === 0 && !tabs.some(function(item) { return item.classList.contains('active'); })) {
+                tab.classList.add('active');
+            }
+        });
+    }
+
     function getPercentValue(metrics, pctKeys, fractionalKeys, fallback) {
         var direct = firstDefined(metrics, pctKeys, undefined);
         if (direct !== undefined) return asFinite(direct, fallback);
@@ -4567,8 +4639,8 @@
 
         root.onkeydown = function(event) {
             if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-                var configView = byId('etf-strategy-view-config');
-                if (configView && configView.contains(event.target)) {
+                var activeView = byId('etf-strategy-view-config');
+                if (activeView && !activeView.hidden) {
                     event.preventDefault();
                     runBacktest();
                 }
@@ -4597,6 +4669,7 @@
         if (state.initializedRoot === root && root.dataset.strategyUiBound === 'true') return true;
         if (state.initializedRoot && state.initializedRoot !== root) destroy();
         ensureAuxiliaryUI(root);
+        bindTabs(root);
         bindForm(root);
         writeForm(loadConfig());
         root.dataset.strategyUiBound = 'true';
@@ -4666,6 +4739,9 @@
             const AI_STRATEGY_CONFIG_KEY = 'etf_ai_strategy_config_v2';
             const AI_BACKTEST_CACHE_KEY = 'etf_ai_backtest_cache_v2';
             const QUOTE_REFRESH_INTERVAL_MS = 1 * 1000;
+            const A_SHARE_CLOSE_CHECK_MS = 15000;
+            const A_SHARE_REST_CHECK_MS = 60000;
+            const A_SHARE_DAILY_RETRY_MS = 120000;
             const ETF_REAL_FLOAT_REFRESH_INTERVAL_MS = 1 * 1000;
             const MARKET_INTRADAY_CACHE_TTL_MS = 30 * 1000;
             // 趋势信号基于日线/周线；盘中只更新行情与风险状态，完整重算每两分钟一次。
@@ -4716,6 +4792,7 @@
             let marketIntradayFetching = false;
             let etfTimer = null;
             let etfRefreshIntervalMs = 0;
+            let etfRefreshPhase = '';
             let isFetching = false;
             let editModalOpen = false;
             let isETFCollapsed = localStorage.getItem('etf_panel_collapsed_v1') === 'true';
@@ -5386,7 +5463,8 @@
 
             function savePublicHistory(code, bars, metadata = {}) {
                 const cache = loadPublicHistoryCache();
-                cache[code] = { fetchedAt: Date.now(), date: getChinaDateString(), bars: bars.slice(-HISTORY_BAR_LIMIT),
+                const fetchedAt = metadata.fetchedAt ?? Date.now();
+                cache[code] = { fetchedAt, date: getChinaDateString(new Date(fetchedAt)), bars: bars.slice(-HISTORY_BAR_LIMIT),
                     sourceName: metadata.sourceName || '', adjustment: metadata.adjustment || '', amountEstimated: Boolean(metadata.amountEstimated) };
                 const codes = Object.keys(cache);
                 if (codes.length > 32) {
@@ -5518,7 +5596,7 @@
             async function fetchPublicHistory(code, force = false) {
                 const cached = getCachedPublicHistory(code);
                 const today = getChinaDateString();
-                const cacheIsFresh = cached && cached.date === today && Date.now() - cached.fetchedAt < HISTORY_CACHE_TTL_MS;
+                const cacheIsFresh = useDailyHistoryCache(cached, today);
                 if (!force && cacheIsFresh) return { bars: cached.bars, source: 'cache', sourceName: cached.sourceName || '本地日线缓存',
                     adjustment: cached.adjustment || '缓存口径', amountEstimated: Boolean(cached.amountEstimated),
                     stale: false, fetchedAt: cached.fetchedAt, cacheDate: cached.date };
@@ -5539,15 +5617,17 @@
                 ];
                 for (const attempt of attempts) {
                     try {
+                        const fetchedAt = Date.now();
                         const bars = attempt.parse(await attempt.load()).map(bar => ({
                             ...bar, adjOpen: bar.adjOpen ?? bar.open, adjHigh: bar.adjHigh ?? bar.high,
                             adjLow: bar.adjLow ?? bar.low, adjClose: bar.adjClose ?? bar.close
                         }));
                         if (bars.length < 2) throw new Error('日线数据不足');
+                        if (cached?.bars.at(-1)?.date > bars.at(-1).date) throw new Error('数据源日线早于已有记录');
                         savePublicHistory(code, bars, { sourceName: attempt.name, adjustment: attempt.adjustment,
-                            amountEstimated: attempt.amountEstimated });
+                            amountEstimated: attempt.amountEstimated, fetchedAt });
                         return { bars, source: 'live', sourceName: attempt.name, adjustment: attempt.adjustment,
-                            amountEstimated: attempt.amountEstimated, stale: false, fetchedAt: Date.now(), cacheDate: today };
+                            amountEstimated: attempt.amountEstimated, stale: false, fetchedAt, cacheDate: getChinaDateString(new Date(fetchedAt)) };
                     } catch (error) {
                         failures.push(`${attempt.name}：${String(error?.message || error)}`);
                     }
@@ -5579,18 +5659,19 @@
             async function fetchMarketDailyHistory(market) {
                 const cacheKey = `__market_turnover_${market}`;
                 const cached = getCachedPublicHistory(cacheKey);
-                const cacheIsFresh = cached && cached.date === getChinaDateString() &&
-                    Date.now() - cached.fetchedAt < HISTORY_CACHE_TTL_MS;
-                if (cacheIsFresh) return { bars: cached.bars, source: 'cache', stale: false };
+                if (useDailyHistoryCache(cached, getChinaDateString())) {
+                    return { bars: cached.bars, source: 'cache', stale: false, fetchedAt: cached.fetchedAt };
+                }
                 try {
-                    const response = await fetch(buildMarketDailyHistoryUrl(market), { cache: 'no-store' });
-                    if (!response.ok) throw new Error(`市场日线请求失败（状态码${response.status}）`);
-                    const bars = parsePublicKlines(await response.json()).filter(bar => Number.isFinite(bar.amount) && bar.amount > 0);
+                    const fetchedAt = Date.now();
+                    const response = await requestMarketJSON(buildMarketDailyHistoryUrl(market));
+                    const bars = parsePublicKlines(response).filter(bar => Number.isFinite(bar.amount) && bar.amount > 0);
                     if (bars.length < 2) throw new Error('市场日K成交额不足');
-                    savePublicHistory(cacheKey, bars);
-                    return { bars, source: 'live', stale: false };
+                    if (cached?.bars.at(-1)?.date > bars.at(-1).date) throw new Error('市场日线早于已有记录');
+                    savePublicHistory(cacheKey, bars, { fetchedAt });
+                    return { bars, source: 'live', stale: false, fetchedAt };
                 } catch (error) {
-                    if (cached) return { bars: cached.bars, source: 'cache', stale: true, error };
+                    if (cached) return { bars: cached.bars, source: 'cache', stale: true, fetchedAt: cached.fetchedAt, error };
                     return { bars: [], source: 'unavailable', stale: true, error };
                 }
             }
@@ -5638,6 +5719,33 @@
                 return { phase: 'closed', minutes: 240, label: '收盘后' };
             }
 
+            function isAShareTradingDate(date) {
+                const day = new Date(date + 'T00:00:00Z').getUTCDay();
+                return day >= 1 && day <= 5 && CASH_SESSION_EXCEPTIONS.CN[date] !== false;
+            }
+
+            function aShareQuoteSchedule(now = Date.now()) {
+                const { date, minute } = quoteSessionClock('Asia/Shanghai', now);
+                if (!isAShareTradingDate(date)) return { phase: 'rest', interval: A_SHARE_REST_CHECK_MS };
+                if (isQuoteMarketOpen('CN', now)) return { phase: 'session', interval: QUOTE_REFRESH_INTERVAL_MS };
+                if (minute >= 900 && minute < 960) return { phase: 'settling', interval: A_SHARE_CLOSE_CHECK_MS };
+                return { phase: minute >= 900 ? 'closed' : 'rest', interval: A_SHARE_REST_CHECK_MS };
+            }
+
+            function aShareDailyCloseAt(date) {
+                return Date.parse(date + 'T15:05:00+08:00');
+            }
+
+            function useDailyHistoryCache(cached, today, now = Date.now()) {
+                if (cached?.date !== today) return false;
+                const close = aShareDailyCloseAt(today);
+                if (now >= close && isAShareTradingDate(today)) {
+                    if (cached.fetchedAt < close) return false;
+                    if (cached.bars.at(-1)?.date !== today) return now - cached.fetchedAt < A_SHARE_DAILY_RETRY_MS;
+                }
+                return now - cached.fetchedAt < HISTORY_CACHE_TTL_MS;
+            }
+
             function buildMarketIntradayUrl(market) {
                 const secid = market === 'sh' ? '1.000001' : '0.399001';
                 const params = new URLSearchParams({
@@ -5665,20 +5773,20 @@
 
             async function fetchMarketIntradayHistory(force = false) {
                 if (marketIntradayFetching) return marketIntradayHistoryMap;
-                if (!force && Object.keys(marketIntradayHistoryMap).length && Date.now() - marketIntradayLastFetchedAt < MARKET_INTRADAY_CACHE_TTL_MS) {
+                if (!force && Date.now() - marketIntradayLastFetchedAt < MARKET_INTRADAY_CACHE_TTL_MS) {
                     return marketIntradayHistoryMap;
                 }
                 marketIntradayFetching = true;
                 try {
                     const [shResponse, szResponse] = await Promise.all([
-                        fetch(buildMarketIntradayUrl('sh'), { cache: 'no-store' }),
-                        fetch(buildMarketIntradayUrl('sz'), { cache: 'no-store' })
+                        requestMarketJSON(buildMarketIntradayUrl('sh')),
+                        requestMarketJSON(buildMarketIntradayUrl('sz'))
                     ]);
-                    if (!shResponse.ok || !szResponse.ok) throw new Error('市场分时请求异常');
                     const liveMap = {
-                        sh: parseMarketIntradayTrends(await shResponse.json()),
-                        sz: parseMarketIntradayTrends(await szResponse.json())
+                        sh: parseMarketIntradayTrends(shResponse),
+                        sz: parseMarketIntradayTrends(szResponse)
                     };
+                    if (!liveMap.sh.length || !liveMap.sz.length) throw new Error('沪深分时数据不完整');
                     const cached = loadIntradayTurnoverCache();
                     const mergeRows = (cachedRows, liveRows) => {
                         const merged = new Map();
@@ -5688,8 +5796,8 @@
                         return rows.filter(row => keepDates.includes(row.date));
                     };
                     marketIntradayHistoryMap = {
-                        sh: mergeRows(cached?.historyMap?.sh, liveMap.sh),
-                        sz: mergeRows(cached?.historyMap?.sz, liveMap.sz)
+                        sh: mergeRows(marketIntradayHistoryMap.sh?.length ? marketIntradayHistoryMap.sh : cached?.historyMap?.sh, liveMap.sh),
+                        sz: mergeRows(marketIntradayHistoryMap.sz?.length ? marketIntradayHistoryMap.sz : cached?.historyMap?.sz, liveMap.sz)
                     };
                     if (!marketIntradayHistoryMap.sh.length || !marketIntradayHistoryMap.sz.length) throw new Error('市场分时数据不足');
                     marketIntradayLastFetchedAt = Date.now();
@@ -5697,10 +5805,14 @@
                 } catch (error) {
                     const cached = loadIntradayTurnoverCache();
                     if (cached?.historyMap?.sh?.length && cached?.historyMap?.sz?.length) {
-                        marketIntradayHistoryMap = cached.historyMap;
-                        marketIntradayLastFetchedAt = cached.savedAt || Date.now();
+                        if (!marketIntradayHistoryMap.sh?.length || !marketIntradayHistoryMap.sz?.length) {
+                            marketIntradayHistoryMap = cached.historyMap;
+                        }
                     }
-                } finally { marketIntradayFetching = false; }
+                } finally {
+                    marketIntradayLastFetchedAt = Date.now();
+                    marketIntradayFetching = false;
+                }
                 return marketIntradayHistoryMap;
             }
 
@@ -6163,16 +6275,20 @@
                 return '额度充足（官方不公布具体余额）';
             }
 
+            function expectedNorthboundHistoryDate() {
+                const { date, minute } = quoteSessionClock('Asia/Shanghai', Date.now());
+                // 15:55 是本页开始检查的时间，实际披露时点由数据源决定。
+                let day = minute >= 955 ? date : shiftDateString(date, -1);
+                while (!isAShareTradingDate(day)) day = shiftDateString(day, -1);
+                return day;
+            }
+
             function shouldRefreshNorthboundHistory(force, data) {
-                if (force || !data.turnoverDate) return true;
-                const { hour, minute } = getChinaTimeParts();
-                const currentMinutes = hour * 60 + minute;
-                const today = getChinaDateString();
-                if (currentMinutes >= 15 * 60 + 55 && currentMinutes <= 16 * 60 + 30 && data.turnoverDate !== today) {
-                    return !northboundHistoryLastFetchedAt || Date.now() - northboundHistoryLastFetchedAt >= 5 * 60 * 1000;
-                }
-                return Boolean(data.turnoverStale) && (!northboundHistoryLastFetchedAt ||
-                    Date.now() - northboundHistoryLastFetchedAt >= NORTHBOUND_CACHE_TTL_MS);
+                if (force) return true;
+                const expected = expectedNorthboundHistoryDate();
+                const interval = !data.turnoverDate || data.turnoverDate < expected ? 5 * 60 * 1000 : NORTHBOUND_CACHE_TTL_MS;
+                return (data.turnoverStale || !data.turnoverDate || data.turnoverDate < expected) &&
+                    Date.now() - northboundHistoryLastFetchedAt >= interval;
             }
 
             function extractLatestHistoryRow(payload) {
@@ -6236,8 +6352,14 @@
                     next.fetchedAt = next.quotaFetchedAt;
                     next.stale = false;
 
-                    const shouldRefreshHistory = shouldRefreshNorthboundHistory(force, next);
-                    if (shouldRefreshHistory) {
+                } catch (error) {
+                    next.error = error?.message || '公开额度状态获取失败';
+                    next.stale = true;
+                    next.fetchedAt = next.fetchedAt || Date.now();
+                    next.disclosureStatus = 'FETCH_BLOCKED';
+                }
+                try {
+                    if (shouldRefreshNorthboundHistory(force, next)) {
                         northboundHistoryLastFetchedAt = Date.now();
                         try {
                             const [shHistoryResponse, szHistoryResponse] = await Promise.all([
@@ -6251,27 +6373,21 @@
                             const shDate = normalizePublicDate(shRow?.TRADE_DATE);
                             const szDate = normalizePublicDate(szRow?.TRADE_DATE);
                             if (!shRow || !szRow || !shDate || shDate !== szDate) throw new Error('沪深盘后数据日期不一致');
+                            if (next.turnoverDate && shDate < next.turnoverDate) throw new Error('盘后成交额早于已有记录');
                             next.shTurnoverYi = Number(shRow.DEAL_AMT) / 100;
                             next.szTurnoverYi = Number(szRow.DEAL_AMT) / 100;
                             next.totalTurnoverYi = next.shTurnoverYi + next.szTurnoverYi;
                             next.totalTrades = (Number(shRow.DEAL_NUM) || 0) + (Number(szRow.DEAL_NUM) || 0);
                             next.turnoverDate = shDate;
                             next.turnoverFetchedAt = Date.now();
-                            next.turnoverStale = false;
+                            next.turnoverStale = shDate < expectedNorthboundHistoryDate();
                             next.turnoverError = '';
-                            next.disclosureStatus = 'POST_CLOSE_TOTAL_READY';
+                            next.disclosureStatus = next.turnoverStale ? 'INTRADAY_NOT_DISCLOSED' : 'POST_CLOSE_TOTAL_READY';
                         } catch (historyError) {
                             next.turnoverStale = true;
                             next.turnoverError = historyError?.message || '盘后成交总额暂不可用';
                         }
                     }
-                    northboundData = next;
-                    saveNorthboundCache(northboundData);
-                } catch (error) {
-                    next.error = error?.message || '公开数据获取失败';
-                    next.stale = true;
-                    next.fetchedAt = next.fetchedAt || Date.now();
-                    next.disclosureStatus = 'FETCH_BLOCKED';
                     northboundData = next;
                     saveNorthboundCache(northboundData);
                 } finally {
@@ -7430,10 +7546,7 @@
                         if (!item) break;
                         // 单只日线异常不应终止整轮策略；fetchPublicHistory会优先使用同日缓存。
                         try {
-                            const close = Date.parse(getChinaDateString() + 'T15:05:00+08:00');
-                            const cache = getCachedPublicHistory(item.code);
-                            const refreshClose = Date.now() >= close && cache?.date === getChinaDateString() && Number(cache.fetchedAt) < close;
-                            result[item.code] = await fetchPublicHistory(item.code, refreshClose);
+                            result[item.code] = await fetchPublicHistory(item.code);
                         }
                         catch (error) {
                             const cached = getCachedPublicHistory(item.code);
@@ -7918,7 +8031,35 @@
                 return /^\d{6}$/.test(code) ? marketTrendButton(getEastmoneySecId(code), name || code) : escapeHTML(name || code || '');
             }
 
+            function showTrendWorkspaceTab(name, focus = false) {
+                const tabs = document.querySelectorAll('#etf-ai-strategy-panel [data-trend-tab]');
+                for (const tab of tabs) {
+                    const selected = tab.dataset.trendTab === name;
+                    tab.setAttribute('aria-selected', String(selected));
+                    tab.tabIndex = selected ? 0 : -1;
+                    const pane = document.getElementById(tab.getAttribute('aria-controls'));
+                    pane.hidden = !selected;
+                    if (selected && focus) tab.focus();
+                }
+                if (name === 'lab') requestAnimationFrame(() => window.StrategyUILab?.resizeCharts());
+                if (name === 'candidates') renderAIRecommendationPanel();
+                if (name === 'paper') renderAIVirtualPortfolio();
+                if (name === 'real') renderAIHoldingSignals();
+            }
+
             function bindTrendWorkspaceEvents() {
+                const tabs = [...document.querySelectorAll('#etf-ai-strategy-panel [data-trend-tab]')];
+                for (const [index, tab] of tabs.entries()) {
+                    tab.addEventListener('click', () => showTrendWorkspaceTab(tab.dataset.trendTab));
+                    tab.addEventListener('keydown', event => {
+                        const offset = ({ ArrowLeft: -1, ArrowRight: 1 })[event.key];
+                        const target = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) :
+                            offset ? tabs[(tabs.length + index + offset) % tabs.length] : null;
+                        if (!target) return;
+                        event.preventDefault();
+                        showTrendWorkspaceTab(target.dataset.trendTab, true);
+                    });
+                }
                 document.getElementById('trend-candidate-search').addEventListener('input', renderAIRecommendationPanel);
                 document.getElementById('trend-candidate-filter').addEventListener('change', renderAIRecommendationPanel);
                 document.getElementById('trend-candidate-sort').addEventListener('change', renderAIRecommendationPanel);
@@ -7970,7 +8111,7 @@
                 ];
             }
 
-            function renderTrendCandidate(signal) {
+            function renderTrendCandidate(signal, open) {
                 const kind = trendCandidateKind(signal);
                 const label = ({ selected: '本轮入选', held: '虚拟持有', watch: '继续观察' })[kind];
                 const name = escapeHTML(signal.name || signal.code);
@@ -7999,7 +8140,7 @@
                         signal.diversificationBlock || (signal.watchOnly && failures.length ? failures.join(' · ') : '等待下一轮筛选复核。');
                 }
                 const pct = value => `<span class="${globalValueClass(value)}">${escapeHTML(formatMarketPct(value))}</span>`;
-                return `<details class="trend-candidate" data-trend-code="${code}" open>
+                return `<details class="trend-candidate" data-trend-code="${code}"${open ? ' open' : ''}>
                     <summary><span><b>${name}</b><small>${code} · ${theme}</small><span class="ai-tag">${label}</span><span>综合分 ${rating}</span>${date ? `<small>日线 ${date}</small>` : ''}</span></summary>
                     <div class="trend-candidate-detail">
                         <div class="trend-tools">${trendSymbol(signal.code, '查看 ' + signal.code + ' 行情')}</div>
@@ -8017,8 +8158,6 @@
                 </details>`;
             }
 
-            const trendCollapsedCandidates = new Set();
-
             function renderAIRecommendationPanel() {
                 const body = document.getElementById('etf-ai-recommendation-body');
                 if (!body) return;
@@ -8027,15 +8166,7 @@
                 const scoreOnly = document.getElementById('trend-candidate-sort').value === 'score';
                 const tracked = getAIDisplayRecommendations();
                 const ranks = { held: 0, selected: 1, watch: 2 };
-                for (const row of body.querySelectorAll('details[data-trend-code]')) {
-                    const code = row.dataset.trendCode;
-                    if (row.open) trendCollapsedCandidates.delete(code);
-                    else trendCollapsedCandidates.add(code);
-                }
-                const trackedCodes = new Set(tracked.map(item => item.code));
-                for (const code of trendCollapsedCandidates) {
-                    if (!trackedCodes.has(code)) trendCollapsedCandidates.delete(code);
-                }
+                const open = new Set([...body.querySelectorAll('details[open]')].map(item => item.dataset.trendCode));
                 const shown = tracked.filter(signal => (filter === 'all' || trendCandidateKind(signal) === filter) &&
                     [signal.name, signal.code, signal.themeFamily || getAIThemeKey(signal.name)].join(' ').toLowerCase().includes(query))
                     .sort((a, b) => (scoreOnly ? 0 : ranks[trendCandidateKind(a)] - ranks[trendCandidateKind(b)]) ||
@@ -8044,16 +8175,14 @@
                 const empty = tracked.length ? '没有符合当前搜索或状态筛选的标的。' :
                     trendScan.phase === 'ready' ? '本轮没有可显示的追踪标的，请查看上方各筛选阶段的数量。' :
                     '暂无已保存的候选，等待日线与首轮分析。';
-                const next = shown.length ? shown.map(renderTrendCandidate).join('') :
+                const next = shown.length ? shown.map(item => renderTrendCandidate(item, open.has(item.code))).join('') :
                     `<p class="trend-empty">${empty}</p>`;
                 if (body.dataset.rendered !== next) {
                     const focused = body.contains(document.activeElement) ? document.activeElement.closest('[data-trend-code]')?.dataset.trendCode : null;
                     body.innerHTML = next;
                     body.dataset.rendered = next;
-                    for (const row of body.querySelectorAll('details[data-trend-code]')) {
-                        if (trendCollapsedCandidates.has(row.dataset.trendCode)) row.open = false;
-                        if (row.dataset.trendCode === focused) row.querySelector('summary').focus({ preventScroll: true });
-                    }
+                    if (focused) [...body.querySelectorAll('details')].find(item => item.dataset.trendCode === focused)
+                        ?.querySelector('summary')?.focus({ preventScroll: true });
                 }
                 const archive = document.getElementById('trend-candidate-archive');
                 const archived = (aiCandidateTracker.archive || []).slice(-50).reverse();
@@ -8783,7 +8912,7 @@
                                 <input type="file" id="etf-import-file" accept=".json" style="display:none;">
                             </div>
                             <label style="font-size:13px;color:#5f6b7a;display:flex;align-items:center;gap:6px;">
-                                <input type="checkbox" id="etf-auto-refresh" checked> 盘中每秒检查
+                                <input type="checkbox" id="etf-auto-refresh" checked> 自动刷新（盘中、盘后）
                             </label>
                         </div>
                                 </details>
@@ -8897,7 +9026,7 @@
                                     <div class="market-scroll" id="etf-stock-outflow-list" tabindex="0" role="region" aria-label="主力资金净流出榜"><div class="stock-flow-meta">正在读取个股资金数据…</div></div>
                                 </div>
                             </div>
-                            <div style="font-size:10px;color:#94a3b8;margin-top:8px;line-height:1.5;">数据来自东方财富公开行情；“主力资金”按公开行情口径统计，仅供盘面观察，不构成投资建议。</div>
+                            <div style="font-size:10px;color:#94a3b8;margin-top:8px;line-height:1.5;">数据来自东方财富或新浪财经公开行情。新浪备用榜按 r0_net 排序，资金统计口径以各源为准。</div>
                         </div>
 
                         <section class="stock-flow-monitor" id="etf-stock-change-monitor" aria-labelledby="etf-stock-change-title">
@@ -9093,15 +9222,15 @@
                                 <div><dt>市场与开仓条件</dt><dd id="etf-ai-policy-status">等待分析</dd></div>
                                 <div><dt>虚拟账户风控</dt><dd id="etf-ai-dd-state">等待估值</dd></div>
                             </dl>
-                            <nav class="trend-section-links" aria-label="跳转到中长线趋势分区">
-                                <a href="#trend-view-real">实盘持仓</a>
-                                <a href="#trend-view-candidates">候选追踪</a>
-                                <a href="#trend-view-paper">虚拟盘</a>
-                                <a href="#trend-view-lab">回测与设置</a>
+                            <nav class="trend-workspace-tabs" role="tablist" aria-label="中长线趋势工作台">
+                                <button type="button" role="tab" id="trend-tab-real" aria-controls="trend-view-real" aria-selected="true" data-trend-tab="real">实盘持仓</button>
+                                <button type="button" role="tab" id="trend-tab-candidates" aria-controls="trend-view-candidates" aria-selected="false" tabindex="-1" data-trend-tab="candidates">候选追踪</button>
+                                <button type="button" role="tab" id="trend-tab-paper" aria-controls="trend-view-paper" aria-selected="false" tabindex="-1" data-trend-tab="paper">虚拟盘</button>
+                                <button type="button" role="tab" id="trend-tab-lab" aria-controls="trend-view-lab" aria-selected="false" tabindex="-1" data-trend-tab="lab">回测与设置</button>
                             </nav>
-                            <section id="trend-view-real" class="trend-workspace-pane" aria-labelledby="trend-view-real-heading">
+                            <section id="trend-view-real" class="trend-workspace-pane" role="tabpanel" aria-labelledby="trend-tab-real">
                                 <div class="trend-section-head">
-                                    <div><h3 id="trend-view-real-heading">实盘持仓风险检查</h3><p>优先显示退出、减仓和数据不足的持仓。参考价格和数量来自本地规则，成交由你自行处理。</p></div>
+                                    <div><h3>实盘持仓风险检查</h3><p>优先显示退出、减仓和数据不足的持仓。参考价格和数量来自本地规则，成交由你自行处理。</p></div>
                                     <label>显示 <select id="trend-holding-filter"><option value="all">全部持仓</option><option value="risk">退出与减仓信号</option><option value="data">数据不足</option></select></label>
                                 </div>
                                 <p class="trend-help" id="etf-ai-alert-status">等待持仓信号</p>
@@ -9110,7 +9239,7 @@
                                     <th>标的 / 数量</th><th>最新价 / 持仓盈亏</th><th>规则信号</th><th>风险参考位</th><th>触发依据 / 日线日期</th>
                                 </tr></thead><tbody id="etf-ai-holding-body"><tr><td colspan="5" class="ai-empty">等待持仓历史与实时行情…</td></tr></tbody></table>
                             </div>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>实盘流水复盘</summary>
                                     <p class="trend-help">回看已登记的买卖、成本调整、删除等操作。历史流水缺少当时行情时按可用数据标注。</p>
                                     <section class="ai-real-monitor" aria-labelledby="etf-real-monitor-title">
@@ -9128,7 +9257,7 @@
                                     <tbody id="etf-real-monitor-body"><tr><td colspan="6" class="ai-empty">等待新的实盘加减仓记录；历史流水会在行情就绪后自动补充分析。</td></tr></tbody></table></div>
                             </section>
                                 </details>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>实盘信号怎么生成</summary>
                                     <dl class="trend-definitions">
                                         <dt>风险退出</dt><dd>现价触及动态止损，或跌破20日均线、20日均线低于60日均线且周线转弱。</dd>
@@ -9138,9 +9267,9 @@
                                     </dl>
                                 </details>
                             </section>
-                            <section id="trend-view-candidates" class="trend-workspace-pane" aria-labelledby="trend-view-candidates-heading">
+                            <section id="trend-view-candidates" class="trend-workspace-pane" role="tabpanel" aria-labelledby="trend-tab-candidates" hidden>
                                 <div class="trend-section-head">
-                                    <div><h3 id="trend-view-candidates-heading">候选筛选进度</h3><p id="trend-scan-status">等待首轮分析。已保存的追踪记录可先查看。</p></div>
+                                    <div><h3>候选筛选进度</h3><p id="trend-scan-status">等待首轮分析。已保存的追踪记录可先查看。</p></div>
                                 </div>
                                 <dl class="trend-funnel" aria-label="候选筛选阶段">
                                     <div><dt>可研究标的</dt><dd id="etf-ai-scan-count">—</dd></div>
@@ -9161,12 +9290,12 @@
                                 </div>
                                 <p class="trend-help" id="trend-candidate-count"></p>
                                 <div id="etf-ai-recommendation-body" class="trend-candidate-list"></div>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>已归档候选</summary>
                                     <p class="trend-help">展示本地保存的最近50条历史记录及归档原因。</p>
                                     <div id="trend-candidate-archive" class="trend-scroll-list"></div>
                                 </details>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>筛选范围、去重和指标口径</summary>
                                     <dl class="trend-definitions">
                                         <dt>标的范围</dt><dd>沪深主板股票和场内基金。筛除创业板、科创板、风险警示及退市整理标的。评分至少需要250根已完成日线，还需通过近20日平均成交额门槛。</dd>
@@ -9180,9 +9309,9 @@
                                     </dl>
                                 </details>
                             </section>
-                            <section id="trend-view-paper" class="trend-workspace-pane" aria-labelledby="trend-view-paper-heading">
+                            <section id="trend-view-paper" class="trend-workspace-pane" role="tabpanel" aria-labelledby="trend-tab-paper" hidden>
                                 <div class="trend-section-head">
-                                    <div><h3 id="trend-view-paper-heading">趋势策略虚拟盘</h3><p>初始资金 ¥30,000。持仓和买卖日志记录在独立模拟账本。</p></div>
+                                    <div><h3>趋势策略虚拟盘</h3><p>初始资金 ¥30,000。持仓和买卖日志记录在独立模拟账本。</p></div>
                                     <button class="btn-tool-sm" type="button" id="etf-ai-resume-paper-btn" style="display:none;">解除虚拟盘暂停</button>
                                 </div>
                                 <div id="etf-ai-paper-entry-status" class="trend-execution" role="status">等待策略和盘口。</div>
@@ -9202,7 +9331,7 @@
                                 <h4 class="trend-subtitle">盘中监测的买入条件</h4>
                                 <p class="trend-help">显示本轮入选候选的卖一价与计划区间。这些记录是监测条件，成交以虚拟账本为准。</p>
                                 <div class="trend-table" tabindex="0" aria-label="虚拟开仓条件"><table><thead><tr><th scope="col">标的</th><th scope="col">模拟买入区间</th><th scope="col">可用卖一价</th><th scope="col">计划数量</th><th scope="col">当前检查</th></tr></thead><tbody id="trend-paper-queue"></tbody></table></div>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>虚拟成交日志</summary>
                                     <div class="trend-tools">
                                         <label>方向 <select id="trend-trade-filter"><option value="all">全部成交</option><option value="BUY">买入</option><option value="SELL">卖出</option></select></label>
@@ -9210,7 +9339,7 @@
                                     </div>
                                     <div id="etf-ai-trade-log" class="ai-strategy-note">暂无虚拟交易。</div>
                                 </details>
-                                <details open class="trend-disclosure">
+                                <details class="trend-disclosure">
                                     <summary>成交、估值与账户风控规则</summary>
                                     <dl class="trend-definitions">
                                         <dt>盘中模拟成交</dt><dd>北京时间连续竞价时段约每秒检查一次盘口，买入取卖一、卖出取买一，并校验报价时效、日线和资金。模拟报价成交无法重现排队和成交深度。</dd>
@@ -9220,27 +9349,26 @@
                                         <dt>北向公开数据</dt><dd id="etf-ai-northbound">等待读取公开额度状态和盘后成交额</dd>
                                     </dl>
                                 </details>
-                                <details open class="trend-disclosure trend-account-action">
+                                <details class="trend-disclosure trend-account-action">
                                     <summary>虚拟账户管理</summary>
                                     <p class="trend-help">重置将清空模拟持仓和成交记录，并将虚拟现金恢复为 ¥30,000。</p>
                                     <button class="btn-tool-sm" type="button" id="etf-ai-reset-paper-btn">重置虚拟盘</button>
                                 </details>
                             </section>
-                            <section id="trend-view-lab" class="trend-workspace-pane" aria-labelledby="trend-view-lab-heading">
+                            <section id="trend-view-lab" class="trend-workspace-pane" role="tabpanel" aria-labelledby="trend-tab-lab" hidden>
                                 <div class="trend-section-head">
-                                    <div><h3 id="trend-view-lab-heading">策略研究与参数</h3><p>看历史回测、检查因子、调整筛选与仓位参数，或导出策略审计。</p></div>
+                                    <div><h3>策略研究与参数</h3><p>看历史回测、检查因子、调整筛选与仓位参数，或导出策略审计。</p></div>
                                 </div>
                                 <div class="strategy-lab" id="etf-strategy-lab">
-                                <nav class="trend-section-links" aria-label="跳转到回测与设置分区">
-                                    <a href="#etf-strategy-view-performance">历史回测</a>
-                                    <a href="#etf-strategy-view-factors">因子检验</a>
-                                    <a href="#etf-strategy-view-config">策略参数</a>
-                                    <a href="#etf-strategy-view-logs">运行与审计</a>
-                                </nav>
-                                <section class="strategy-view" id="etf-strategy-view-performance" aria-labelledby="etf-strategy-view-performance-heading">
-                                    <h4 id="etf-strategy-view-performance-heading">历史回测</h4>
+                                <div class="strategy-lab-tabs">
+                                    <button type="button" class="strategy-tab active" data-strategy-view="performance">历史回测</button>
+                                    <button type="button" class="strategy-tab" data-strategy-view="factors">因子检验</button>
+                                    <button type="button" class="strategy-tab" data-strategy-view="config">策略参数</button>
+                                    <button type="button" class="strategy-tab" data-strategy-view="logs">运行与审计</button>
+                                </div>
+                                <div class="strategy-view active" id="etf-strategy-view-performance">
                                     
-                                    <details open class="trend-disclosure"><summary>回测指标怎么读</summary>
+                                    <details class="trend-disclosure"><summary>回测指标怎么读</summary>
                                         <dl class="trend-definitions">
                                             <dt>样本外区间</dt><dd>用当时可获得的较早数据定义参数，再看后续区间，观察条件变化时的表现。</dd>
                                             <dt>最大回撤</dt><dd>净值从历史高点跌到后续低点的最大比例。</dd>
@@ -9262,18 +9390,16 @@
                                         <div class="strategy-chart-card"><h4>走步回测净值曲线</h4><div class="strategy-chart-canvas"><canvas id="etf-backtest-equity-chart" role="img" aria-label="样本外走步回测净值曲线"></canvas></div></div>
                                         <div class="strategy-chart-card"><h4>月度收益分布</h4><div class="strategy-chart-canvas"><canvas id="etf-backtest-monthly-chart" role="img" aria-label="样本外月度收益柱状图"></canvas></div></div>
                                     </div>
-                                    <details open class="strategy-heatmap trend-disclosure"><summary>按年月查看收益热力图</summary><div class="strategy-heatmap-grid" id="etf-backtest-heatmap"><div class="ai-empty">等待样本外回测数据…</div></div><div class="ai-strategy-note" id="etf-backtest-monthly-note">需先完成走步回测，并取得足够的公开历史日线。</div></details>
+                                    <details class="strategy-heatmap trend-disclosure"><summary>按年月查看收益热力图</summary><div class="strategy-heatmap-grid" id="etf-backtest-heatmap"><div class="ai-empty">等待样本外回测数据…</div></div><div class="ai-strategy-note" id="etf-backtest-monthly-note">需先完成走步回测，并取得足够的公开历史日线。</div></details>
                                     <div class="ai-strategy-note" id="etf-backtest-note">走步回测按时间顺序训练和验证，以次日开盘价模拟成交，并计入费用与滑点。当前存续标的池可能有幸存者偏差。</div>
-                                </section>
-                                <section class="strategy-view" id="etf-strategy-view-factors" aria-labelledby="etf-strategy-view-factors-heading">
-                                    <h4 id="etf-strategy-view-factors-heading">因子检验</h4>
+                                </div>
+                                <div class="strategy-view" id="etf-strategy-view-factors">
                                     <p class="trend-help">秩相关信息系数（IC）衡量历史因子排名与后续收益排名的关联。稳定性参考多个时期的表现，动态权重用于当前规则评分。</p><div class="ai-strategy-note" id="etf-factor-freshness">信息系数：等待足够的公开历史日线样本</div>
                                     <div class="factor-weight-grid" id="etf-factor-weight-grid"><div class="ai-empty">运行回测后生成因子信息系数与动态权重。</div></div>
                                     <div class="ai-table-wrap" style="margin-top:9px;"><table><thead><tr><th>因子</th><th>秩相关信息系数</th><th>信息系数稳定性</th><th>动态权重</th><th>样本</th><th>结论</th></tr></thead><tbody id="etf-factor-ic-body"><tr><td colspan="6" class="ai-empty">等待因子有效性检验…</td></tr></tbody></table></div>
-                                </section>
-                                <section class="strategy-view" id="etf-strategy-view-config" aria-labelledby="etf-strategy-view-config-heading">
-                                    <h4 id="etf-strategy-view-config-heading">策略参数</h4>
-                                    <fieldset class="trend-config-group"><legend>筛选与跟踪</legend><div class="strategy-config-grid"><label>每轮复核数量<input id="etf-cfg-candidate-count" aria-describedby="etf-cfg-candidate-count-hint" type="number" min="10" max="100" step="1"><small id="etf-cfg-candidate-count-hint">从可研究池取样核对历史日线的数量，后续还要通过趋势与主题去重。</small></label><label>基础入选分数<input id="etf-cfg-min-score" aria-describedby="etf-cfg-min-score-hint" type="number" min="50" max="90" step="1"><small id="etf-cfg-min-score-hint">实际门槛还会考虑市场环境与回测风控。</small></label><label>目标持有交易日<input id="etf-cfg-holding-days" aria-describedby="etf-cfg-holding-days-hint" type="number" min="5" max="60" step="1"><small id="etf-cfg-holding-days-hint">用于候选跟踪、模拟退出和主要回测周期。模拟仓买入后至少完成5个交易日才可卖出。</small></label><label>20日涨幅限制（%）<input id="etf-cfg-arbitrage-max-chase" aria-describedby="etf-cfg-arbitrage-max-chase-hint" type="number" min="5" max="35" step="0.5"><small id="etf-cfg-arbitrage-max-chase-hint">按近20日涨幅控制追高，市场谨慎时门槛还会进一步收紧。</small></label></div></fieldset><fieldset class="trend-config-group"><legend>止损与仓位</legend><div class="strategy-config-grid"><label>基础止损比例（%）<input id="etf-cfg-stop-loss" aria-describedby="etf-cfg-stop-loss-hint" type="number" min="3" max="20" step="0.5"><small id="etf-cfg-stop-loss-hint">生成参考止损时还会结合近期波动。</small></label><label>止盈目标（%）<input id="etf-cfg-take-profit" aria-describedby="etf-cfg-take-profit-hint" type="number" min="5" max="40" step="0.5"><small id="etf-cfg-take-profit-hint">用于模拟止盈参考和实盘分档提示。</small></label><label>ATR 移动止损倍数<input id="etf-cfg-trailing-atr" aria-describedby="etf-cfg-trailing-atr-hint" type="number" min="1" max="5" step="0.25"><small id="etf-cfg-trailing-atr-hint">影响实盘持仓分析的参考止损线。ATR 表示近期价格波幅。</small></label><label>单笔风险预算（%资产）<input id="etf-cfg-risk-per-trade" aria-describedby="etf-cfg-risk-per-trade-hint" type="number" min="0.25" max="3" step="0.25"><small id="etf-cfg-risk-per-trade-hint">按止损距离估算可承受的持仓数量，再考虑市场与组合风控。</small></label><label>单标的仓位上限（%）<input id="etf-cfg-max-position" aria-describedby="etf-cfg-max-position-hint" type="number" min="10" max="40" step="1"><small id="etf-cfg-max-position-hint">约束单只股票或基金占组合资产的比例。</small></label><label>最低现金保留（%）<input id="etf-cfg-cash-reserve" aria-describedby="etf-cfg-cash-reserve-hint" type="number" min="0" max="50" step="1"><small id="etf-cfg-cash-reserve-hint">实际保留比例取此设置与市场风控下限中的较高值。</small></label></div></fieldset><fieldset class="trend-config-group"><legend>因子与兼容设置</legend><div class="strategy-config-grid"><label>因子加权方式<select id="etf-cfg-factor-mode" aria-describedby="etf-cfg-factor-mode-hint"><option value="ic_dynamic">信息系数自适应</option><option value="fixed">固定权重</option></select><small id="etf-cfg-factor-mode-hint">自适应模式按历史因子检验调整权重，样本不足时回退。</small></label><label>策略偏向<select id="etf-cfg-strategy-bias" aria-describedby="etf-cfg-strategy-bias-hint"><option value="long_term_trend">中长线趋势（默认）</option><option value="balanced_trend">趋势均衡</option><option value="rotation_arbitrage">轮动价差（兼容旧档案）</option></select><small id="etf-cfg-strategy-bias-hint">旧版轮动价差模式可继续用于已保存的参数。</small></label></div></fieldset><details open class="trend-disclosure"><summary>兼容轮动回测与子策略</summary><div class="strategy-config-grid"><label>兼容模式止盈上限（%）<input id="etf-cfg-arbitrage-take-profit" aria-describedby="etf-cfg-arbitrage-take-profit-hint" type="number" min="5" max="40" step="0.5"><small id="etf-cfg-arbitrage-take-profit-hint">仅在兼容轮动模式中使用，与一般止盈比例取较低值。</small></label><label>兼容回测持有上限（交易日）<input id="etf-cfg-arbitrage-holding-days" aria-describedby="etf-cfg-arbitrage-holding-days-hint" type="number" min="5" max="60" step="1"><small id="etf-cfg-arbitrage-holding-days-hint">仅在兼容轮动回测中使用，与目标持有交易日取较短值。</small></label></div><fieldset class="trend-config-group"><legend>合并评分的子策略</legend><div class="strategy-checkboxes"><label><input type="checkbox" value="trend" data-ai-strategy>趋势跟踪</label><label><input type="checkbox" value="breakout" data-ai-strategy>通道突破确认</label><label><input type="checkbox" value="meanReversion" data-ai-strategy>回撤观察</label></div><small>选中的子策略参与综合评分。回撤观察不单独触发开仓。</small></fieldset></details><p class="trend-help">实盘只读。虚拟组合回撤阶梯为 8%、10%、12%、15%，可在「虚拟盘」查看规则。</p>
+                                </div>
+                                <div class="strategy-view" id="etf-strategy-view-config">
+                                    <fieldset class="trend-config-group"><legend>筛选与跟踪</legend><div class="strategy-config-grid"><label>每轮复核数量<input id="etf-cfg-candidate-count" aria-describedby="etf-cfg-candidate-count-hint" type="number" min="10" max="100" step="1"><small id="etf-cfg-candidate-count-hint">从可研究池取样核对历史日线的数量，后续还要通过趋势与主题去重。</small></label><label>基础入选分数<input id="etf-cfg-min-score" aria-describedby="etf-cfg-min-score-hint" type="number" min="50" max="90" step="1"><small id="etf-cfg-min-score-hint">实际门槛还会考虑市场环境与回测风控。</small></label><label>目标持有交易日<input id="etf-cfg-holding-days" aria-describedby="etf-cfg-holding-days-hint" type="number" min="5" max="60" step="1"><small id="etf-cfg-holding-days-hint">用于候选跟踪、模拟退出和主要回测周期。模拟仓买入后至少完成5个交易日才可卖出。</small></label><label>20日涨幅限制（%）<input id="etf-cfg-arbitrage-max-chase" aria-describedby="etf-cfg-arbitrage-max-chase-hint" type="number" min="5" max="35" step="0.5"><small id="etf-cfg-arbitrage-max-chase-hint">按近20日涨幅控制追高，市场谨慎时门槛还会进一步收紧。</small></label></div></fieldset><fieldset class="trend-config-group"><legend>止损与仓位</legend><div class="strategy-config-grid"><label>基础止损比例（%）<input id="etf-cfg-stop-loss" aria-describedby="etf-cfg-stop-loss-hint" type="number" min="3" max="20" step="0.5"><small id="etf-cfg-stop-loss-hint">生成参考止损时还会结合近期波动。</small></label><label>止盈目标（%）<input id="etf-cfg-take-profit" aria-describedby="etf-cfg-take-profit-hint" type="number" min="5" max="40" step="0.5"><small id="etf-cfg-take-profit-hint">用于模拟止盈参考和实盘分档提示。</small></label><label>ATR 移动止损倍数<input id="etf-cfg-trailing-atr" aria-describedby="etf-cfg-trailing-atr-hint" type="number" min="1" max="5" step="0.25"><small id="etf-cfg-trailing-atr-hint">影响实盘持仓分析的参考止损线。ATR 表示近期价格波幅。</small></label><label>单笔风险预算（%资产）<input id="etf-cfg-risk-per-trade" aria-describedby="etf-cfg-risk-per-trade-hint" type="number" min="0.25" max="3" step="0.25"><small id="etf-cfg-risk-per-trade-hint">按止损距离估算可承受的持仓数量，再考虑市场与组合风控。</small></label><label>单标的仓位上限（%）<input id="etf-cfg-max-position" aria-describedby="etf-cfg-max-position-hint" type="number" min="10" max="40" step="1"><small id="etf-cfg-max-position-hint">约束单只股票或基金占组合资产的比例。</small></label><label>最低现金保留（%）<input id="etf-cfg-cash-reserve" aria-describedby="etf-cfg-cash-reserve-hint" type="number" min="0" max="50" step="1"><small id="etf-cfg-cash-reserve-hint">实际保留比例取此设置与市场风控下限中的较高值。</small></label></div></fieldset><fieldset class="trend-config-group"><legend>因子与兼容设置</legend><div class="strategy-config-grid"><label>因子加权方式<select id="etf-cfg-factor-mode" aria-describedby="etf-cfg-factor-mode-hint"><option value="ic_dynamic">信息系数自适应</option><option value="fixed">固定权重</option></select><small id="etf-cfg-factor-mode-hint">自适应模式按历史因子检验调整权重，样本不足时回退。</small></label><label>策略偏向<select id="etf-cfg-strategy-bias" aria-describedby="etf-cfg-strategy-bias-hint"><option value="long_term_trend">中长线趋势（默认）</option><option value="balanced_trend">趋势均衡</option><option value="rotation_arbitrage">轮动价差（兼容旧档案）</option></select><small id="etf-cfg-strategy-bias-hint">旧版轮动价差模式可继续用于已保存的参数。</small></label></div></fieldset><details class="trend-disclosure"><summary>兼容轮动回测与子策略</summary><div class="strategy-config-grid"><label>兼容模式止盈上限（%）<input id="etf-cfg-arbitrage-take-profit" aria-describedby="etf-cfg-arbitrage-take-profit-hint" type="number" min="5" max="40" step="0.5"><small id="etf-cfg-arbitrage-take-profit-hint">仅在兼容轮动模式中使用，与一般止盈比例取较低值。</small></label><label>兼容回测持有上限（交易日）<input id="etf-cfg-arbitrage-holding-days" aria-describedby="etf-cfg-arbitrage-holding-days-hint" type="number" min="5" max="60" step="1"><small id="etf-cfg-arbitrage-holding-days-hint">仅在兼容轮动回测中使用，与目标持有交易日取较短值。</small></label></div><fieldset class="trend-config-group"><legend>合并评分的子策略</legend><div class="strategy-checkboxes"><label><input type="checkbox" value="trend" data-ai-strategy>趋势跟踪</label><label><input type="checkbox" value="breakout" data-ai-strategy>通道突破确认</label><label><input type="checkbox" value="meanReversion" data-ai-strategy>回撤观察</label></div><small>选中的子策略参与综合评分。回撤观察不单独触发开仓。</small></fieldset></details><p class="trend-help">实盘只读。虚拟组合回撤阶梯为 8%、10%、12%、15%，可在「虚拟盘」查看规则。</p>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
                                         <button type="button" class="btn-tool-sm" id="etf-strategy-save-config">保存参数</button>
                                         <button type="button" class="btn-tool-sm" id="etf-strategy-run-backtest">运行走步回测</button>
@@ -9283,16 +9409,15 @@
                                     </div>
                                     <div class="strategy-progress" id="etf-strategy-progress" aria-live="polite"></div>
                                     <div class="ai-strategy-note" id="etf-optimization-note">参数组合按历史训练和验证区间比较。应用后影响本地策略与虚拟盘，实盘持仓仍由你操作。</div>
-                                </section>
-                                <section class="strategy-view" id="etf-strategy-view-logs" aria-labelledby="etf-strategy-view-logs-heading">
-                                    <h4 id="etf-strategy-view-logs-heading">运行与审计</h4>
+                                </div>
+                                <div class="strategy-view" id="etf-strategy-view-logs">
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                                         <button type="button" class="btn-tool-sm" id="etf-ai-export-log-json">导出审计 JSON</button>
                                         <button type="button" class="btn-tool-sm" id="etf-ai-export-log-csv">导出审计 CSV</button>
                                     </div>
                                     <div class="backtest-log" id="etf-strategy-log">等待策略运行…</div>
-                                    <details open class="ai-ledger" style="margin-top:8px;"><summary>本地审计记录</summary><p class="trend-help">页面显示最近80条，导出包含本地保留的最多500条。</p><div id="etf-ai-audit-log" class="ai-strategy-note">暂无审计记录。</div></details>
-                                </section>
+                                    <details class="ai-ledger" style="margin-top:8px;"><summary>本地审计记录</summary><p class="trend-help">页面显示最近80条，导出包含本地保留的最多500条。</p><div id="etf-ai-audit-log" class="ai-strategy-note">暂无审计记录。</div></details>
+                                </div>
                             </div>
                             </section>
                         </section>
@@ -9523,8 +9648,12 @@
                 ensureETFRealFloatWidget();
                 bindETFEvents();
                 window.StrategyUILab?.init();
-                const savedQuotes = loadQuoteSnapshot()?.etfMap || {};
-                latestDataMap = Object.fromEntries(Object.entries(savedQuotes).map(([code, quote]) => [code, { ...quote, quoteCached: true }]));
+                const snapshot = loadQuoteSnapshot();
+                latestDataMap = Object.fromEntries(Object.entries(snapshot?.etfMap || {}).map(([code, quote]) => [code, { ...quote, quoteCached: true }]));
+                indexDataMap = snapshot?.indexMap || {};
+                marketTurnoverMap = snapshot?.turnoverMap || {};
+                marketDailyHistoryMap = snapshot?.marketHistoryMap || {};
+                renderIndexPanel(indexDataMap, marketTurnoverMap, marketDailyHistoryMap, marketIntradayHistoryMap);
                 renderETFTable(latestDataMap);
                 rebuildAICandidateTrackerFromPortfolio();
                 renderTrendScan();
@@ -9806,7 +9935,9 @@
                     });
                     codes.forEach(code => {
                         const parsed = parseQuote(rawData[getTicker(code)] || '', code);
-                        if (parsed?.price > 0) latestDataMap[code] = { ...(latestDataMap[code] || {}), ...parsed };
+                        if (preferIncomingQuote(parsed, latestDataMap[code])) {
+                            latestDataMap[code] = { ...(latestDataMap[code] || {}), ...parsed, quoteCached: false };
+                        }
                     });
                     etfRealFloatLastQuoteAt = Date.now();
                     etfRealFloatQuoteError = '';
@@ -10209,9 +10340,8 @@
                 });
                 document.getElementById('etf-refresh-btn').addEventListener('click', function() {
                     if (editModalOpen) { showETFToast('⚠️ 请先完成修改操作'); return; }
-                    fetchETFData();
-                    if (document.getElementById('etf-auto-refresh').checked) { stopETFAutoRefresh();
-                        startETFAutoRefresh(); }
+                    requestPortfolioQuoteUpdate();
+                    if (document.getElementById('etf-auto-refresh').checked) startETFAutoRefresh();
                 });
                 document.getElementById('etf-auto-refresh').addEventListener('change', function() {
                     if (editModalOpen) {
@@ -10389,7 +10519,7 @@
                     const quoteName = e.target.closest('[data-quote-chart]');
                     if (quoteName) {
                         quoteName.focus({ preventScroll: true });
-                        openQuoteTrend(quoteName.dataset.quoteChart, quoteName.textContent.trim());
+                        openQuoteTrend(quoteName.dataset.quoteChart, quoteName.textContent.trim(), { trigger: quoteName });
                         return;
                     }
                     const indexItem = e.target.closest('.index-item');
@@ -10804,26 +10934,80 @@
             }
 
             function makeEtfDetailCandles(rows) {
-                return rows.map(([time, open, close, high, low, volume]) => ({
+                return (Array.isArray(rows) ? rows : []).filter(Array.isArray).map(([time, open, close, high, low, volume]) => ({
                     time, open: marketNumber(open), close: marketNumber(close), high: marketNumber(high), low: marketNumber(low),
                     volume: marketNumber(volume), direction: Number(close) - Number(open)
                 })).filter(row => /^\d{4}-\d\d-\d\d$/.test(row.time) &&
                     [row.open, row.close, row.high, row.low].every(value => value > 0));
             }
 
+            const ETF_DETAIL_SERIES_CACHE = 'etf_detail_series_v1';
+            const detailSeriesCache = loadDetailSeriesCache();
+
+            function loadDetailSeriesCache() {
+                try { return JSON.parse(localStorage.getItem(ETF_DETAIL_SERIES_CACHE) || '{}') || {}; }
+                catch { return {}; }
+            }
+
+            function candlesFromDaily(bars, period, sharesToLots = false) {
+                const groups = new Map();
+                for (const bar of bars) {
+                    const time = bar.date;
+                    if (!/^\d{4}-\d\d-\d\d$/.test(time) || ![bar.open, bar.high, bar.low, bar.close].every(x => x > 0)) continue;
+                    const day = new Date(time + 'T00:00:00Z').getUTCDay();
+                    const key = period === -3 ? time.slice(0, 7) : period === -2 ? shiftDateString(time, -((day + 6) % 7)) : time;
+                    const volume = (Number(bar.volume) || 0) / (sharesToLots ? 100 : 1);
+                    const current = groups.get(key);
+                    if (current) {
+                        current[0] = time;
+                        current[2] = bar.close;
+                        current[3] = Math.max(current[3], bar.high);
+                        current[4] = Math.min(current[4], bar.low);
+                        current[5] += volume;
+                    } else groups.set(key, [time, bar.open, bar.close, bar.high, bar.low, volume]);
+                }
+                return makeEtfDetailCandles([...groups.values()].slice(-120));
+            }
+
+            function restoreDetailSeries(spec, period) {
+                const saved = detailSeriesCache[spec.id + ':' + period];
+                if (saved?.points?.length) return { ...saved, cached: true };
+                if (spec.etfDetail.market !== 'CN' || period > 0) return null;
+                const history = getCachedPublicHistory(spec.etfDetail.code);
+                if (!history) return null;
+                const sina = history.sourceName?.includes('新浪');
+                const points = candlesFromDaily(history.bars, period, sina);
+                return points.length ? { points, source: history.sourceName || '公开日线',
+                    adjustment: history.adjustment || '', cached: true } : null;
+            }
+
+            function saveDetailSeries(spec, period, series) {
+                detailSeriesCache[spec.id + ':' + period] = { ...series, savedAt: Date.now() };
+                const entries = Object.entries(detailSeriesCache).sort((a, b) => b[1].savedAt - a[1].savedAt);
+                for (const [key] of entries.slice(20)) delete detailSeriesCache[key];
+                try { localStorage.setItem(ETF_DETAIL_SERIES_CACHE, JSON.stringify(detailSeriesCache)); } catch {}
+            }
+
             async function fetchEtfDetailSeries(spec, period) {
-                const { ticker, market } = spec.etfDetail;
+                const { ticker, market, code } = spec.etfDetail;
                 const candles = ETF_DETAIL_K_PERIODS[period];
                 const path = candles ? 'fqkline/get' : period === 1 ? 'minute/query' : 'day/query';
                 const query = new URLSearchParams(candles ? { param: `${ticker},${candles[0]},,,120,qfq` } : { code: ticker });
-                if (market === 'CN' || (market === 'HK' && candles)) try {
-                    const payload = await fetchJSONWithTimeout(`https://web.ifzq.gtimg.cn/appstock/app/${path}?${query}`, 4200);
+                const tencentURL = host => `https://${host}/appstock/app/${path}?${query}`;
+                const fromTencent = payload => {
                     const data = payload?.data?.[ticker];
-                    const adjusted = candles && Array.isArray(data?.['qfq' + candles[0]]);
-                    const points = candles ? makeEtfDetailCandles(data?.['qfq' + candles[0]] || data?.[candles[0]] || []) :
+                    const adjustedPoints = candles ? makeEtfDetailCandles(data?.['qfq' + candles[0]] || []) : [];
+                    const points = candles ? adjustedPoints.length ? adjustedPoints : makeEtfDetailCandles(data?.[candles[0]] || []) :
                         parseEtfDetailMinutes(payload, ticker, period);
-                    if (points.length) return { points, source: '腾讯行情', adjustment: candles ? adjusted ? '前复权' : '不复权' : '' };
-                } catch (error) {}
+                    if (!points.length) throw new Error('腾讯曲线暂无有效数据');
+                    return { points, source: '腾讯行情', adjustment: candles ? adjustedPoints.length ? '前复权' : '不复权' : '' };
+                };
+                const canReadTencent = market === 'CN' || (market === 'HK' && candles);
+                const primary = tencentURL('web.ifzq.gtimg.cn');
+                if (canReadTencent) {
+                    try { return fromTencent(await fetchJSONWithTimeout(primary, 2400)); }
+                    catch {}
+                }
 
                 const params = new URLSearchParams({ secid: spec.id, ut: 'fa5fd1943c7b386f172d6893dbbd1d0c',
                     fields1: 'f1,f2,f3,f4,f5,f6,f8,f9,f10,f11,f12,f13',
@@ -10837,29 +11021,52 @@
                     params.set('ndays', period);
                     params.set('iscr', '0');
                 }
-                const fallback = await fetchJSONWithTimeout(
-                    `https://push2his.eastmoney.com/api/qt/stock/${candles ? 'kline' : 'trends2'}/get?${params}`, 4300);
-                const data = fallback?.data;
-                const rows = (candles ? data?.klines : data?.trends)?.map(line => line.split(',')) || [];
-                let prior = NaN;
-                let priorDate = '';
-                let priorTime = 0;
-                const points = candles ? makeEtfDetailCandles(rows) : rows.flatMap(([time, , close, , , volume, , average]) => {
-                    if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(time) || !(Number(close) > 0)) return [];
-                    const clock = time.slice(-5);
-                    if (market === 'CN' && !((clock >= '09:30' && clock <= '11:30') || (clock >= '13:00' && clock <= '15:00'))) return [];
-                    if (market === 'HK' && !((clock >= '09:30' && clock <= '12:00') || (clock >= '13:00' && clock <= '16:10'))) return [];
-                    const date = time.slice(0, 10);
-                    const since = market === 'NY' ? Date.parse(time.replace(' ', 'T') + ':00+08:00') : 0;
-                    const direction = date === priorDate || (since && since - priorTime === 60000) ? Number(close) - prior : NaN;
-                    priorTime = since;
-                    prior = Number(close);
-                    priorDate = date;
-                    return [{ time, close: prior, volume: marketNumber(volume), average: Number(average) > 0 ? Number(average) : null, direction }];
-                });
-                if (!points.length) throw new Error('行情源暂无曲线');
-                return { points, source: '东方财富', adjustment: candles ? '前复权' : '', previousClose: marketNumber(data?.preClose) };
+                const eastURL = `https://push2his.eastmoney.com/api/qt/stock/${candles ? 'kline' : 'trends2'}/get?${params}`;
+                const fromEastmoney = fallback => {
+                    const data = fallback?.data;
+                    const rows = (candles ? data?.klines : data?.trends)?.map(line => line.split(',')) || [];
+                    let prior = NaN;
+                    let priorDate = '';
+                    let priorTime = 0;
+                    const points = candles ? makeEtfDetailCandles(rows) : rows.flatMap(([time, , close, , , volume, , average]) => {
+                        if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(time) || !(Number(close) > 0)) return [];
+                        const clock = time.slice(-5);
+                        if (market === 'CN' && !((clock >= '09:30' && clock <= '11:30') || (clock >= '13:00' && clock <= '15:00'))) return [];
+                        if (market === 'HK' && !((clock >= '09:30' && clock <= '12:00') || (clock >= '13:00' && clock <= '16:10'))) return [];
+                        const date = time.slice(0, 10);
+                        const since = market === 'NY' ? Date.parse(time.replace(' ', 'T') + ':00+08:00') : 0;
+                        const direction = date === priorDate || (since && since - priorTime === 60000) ? Number(close) - prior : NaN;
+                        priorTime = since;
+                        prior = Number(close);
+                        priorDate = date;
+                        return [{ time, close: prior, volume: marketNumber(volume), average: Number(average) > 0 ? Number(average) : null, direction }];
+                    });
+                    if (!points.length) throw new Error('东方财富曲线暂无有效数据');
+                    return { points, source: '东方财富', adjustment: candles ? '前复权' : '', previousClose: marketNumber(data?.preClose) };
+                };
+                const attempts = [
+                    fetchJSONWithTimeout(eastURL, 3500).then(fromEastmoney),
+                    readPublicQuoteScript(name => withQuoteParameter(eastURL, 'cb', name), 'callback').then(fromEastmoney)
+                ];
+                if (canReadTencent) {
+                    const alternate = tencentURL('ifzq.gtimg.cn');
+                    attempts.push(fetchJSONWithTimeout(alternate, 3500).then(fromTencent),
+                        readPublicQuoteScript(name => withQuoteParameter(primary, '_var', name), 'variable').then(fromTencent),
+                        readPublicQuoteScript(name => withQuoteParameter(alternate, '_var', name), 'variable').then(fromTencent));
+                    if (candles) {
+                        const proxy = 'https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?' + query;
+                        attempts.push(readPublicQuoteScript(name => withQuoteParameter(proxy, '_var', name), 'variable').then(fromTencent));
+                    }
+                }
+                try { return await Promise.any(attempts); }
+                catch (error) {
+                    if (!candles || market !== 'CN') throw error;
+                    const points = candlesFromDaily(parseSinaKlines(await fetchSinaHistoryJSONP(code, 4000)), period, true);
+                    if (!points.length) throw error;
+                    return { points, source: '新浪财经', adjustment: period === -1 ? '不复权' : '不复权 · 日线合成' };
+                }
             }
+
 
             function etfDetailSize(value, digits = 2) {
                 if (!Number.isFinite(value)) return '—';
@@ -10984,8 +11191,8 @@
                 const failed = detail.channels['chart' + spec.days]?.failed;
                 const ready = points.length > 0 && typeof Chart === 'function';
                 const chartStatus = document.getElementById('etf-detail-chart-status');
-                chartStatus.textContent = entry ? [entry.source, entry.adjustment,
-                    '曲线截至 ' + points.at(-1).time, failed ? '刷新失败 · 保留上次曲线' : ''].filter(Boolean).join(' · ') : '';
+                chartStatus.textContent = entry ? [entry.source, entry.adjustment, '曲线截至 ' + points.at(-1).time,
+                    entry.cached ? '上次保存' : '', failed ? '刷新失败 · 保留上次曲线' : ''].filter(Boolean).join(' · ') : '';
                 const main = document.getElementById('etf-detail-chart-main');
                 const volumeBox = document.getElementById('etf-detail-volume-box');
                 const empty = document.getElementById('etf-detail-chart-empty');
@@ -11110,9 +11317,15 @@
                     }).filter(trade => /^\d\d:\d\d:\d\d$/.test(trade.time) && trade.price > 0 && trade.volume > 0).reverse();
                     return { tape, prevClose: marketNumber(data.prePrice) };
                 }, result => { detail.tape = result.tape; detail.tapePrevClose = result.prevClose; }, renderEtfDetailTape);
-                request('chart' + period, interval, () => fetchEtfDetailSeries(spec, period), result => {
-                    if (detail.series[period]?.points.at(-1)?.time > result.points.at(-1).time) throw new Error('曲线时间早于上次');
+                detail.series[period] ||= restoreDetailSeries(spec, period);
+                const chartInterval = period < 0 ? Math.max(interval, 60000) : interval;
+                request('chart' + period, chartInterval, () => fetchEtfDetailSeries(spec, period), result => {
+                    const previous = detail.series[period];
+                    const date = result.points.at(-1).time;
+                    if (previous?.points.at(-1)?.time > date || (previous?.points.at(-1)?.time === date &&
+                        previous.adjustment === '前复权' && result.adjustment !== '前复权')) throw new Error('保留较新的曲线或前复权数据');
                     detail.series[period] = result;
+                    saveDetailSeries(spec, period, result);
                 }, renderEtfDetailChart);
                 renderEtfDetailQuote(spec);
                 renderEtfDetailChart(spec);
@@ -11181,8 +11394,9 @@
                 const view = spec.sector;
                 const group = sectorData.find(item => item.code === view.code);
                 const summary = document.getElementById('etf-sector-detail-summary');
-                summary.innerHTML = group ? `板块 <strong class="${globalValueClass(group.changePct)}">${formatMarketPct(group.changePct)}</strong>
-                    <span class="global-rise">涨 ${group.riseCount}</span> · <span class="global-fall">跌 ${group.fallCount}</span>` :
+                const breadth = Number.isFinite(group?.riseCount) && Number.isFinite(group?.fallCount) ?
+                    ` <span class="global-rise">涨 ${group.riseCount}</span> · <span class="global-fall">跌 ${group.fallCount}</span>` : '';
+                summary.innerHTML = group ? `板块 <strong class="${globalValueClass(group.changePct)}">${formatMarketPct(group.changePct)}</strong>${breadth}` :
                     view.rows.length ? `已取得 ${view.rows.length} 只成分股` : '';
                 const query = view.query.trim().toLowerCase();
                 const direction = view.order === 'fall' ? 1 : -1;
@@ -11217,6 +11431,7 @@
                 }
                 document.getElementById('etf-sector-retry').disabled = Boolean(view.busy);
                 const status = [
+                    view.source || '',
                     view.rows.length ? `显示 ${rows.length} / ${view.expected || view.rows.length} 只` : '',
                     view.at ? `上次获取 ${marketClock(view.at)}（北京）` : '',
                     view.partial ? '部分成分股暂未返回' : '', view.delayed ? '延迟源' : '',
@@ -11227,16 +11442,18 @@
 
             async function refreshSectorMembers(spec, force) {
                 const view = spec.sector;
-                const interval = isQuoteMarketOpen('CN') ? (view.failed ? 8000 : QUOTE_REFRESH_INTERVAL_MS) : 60000;
+                const interval = !isQuoteMarketOpen('CN') ? 60000 : view.sina || view.delayed ? 15000 :
+                    view.failed ? 8000 : QUOTE_REFRESH_INTERVAL_MS;
                 if (view.busy || (!force && Date.now() - (view.attempt || 0) < interval - 50)) return;
                 view.attempt = Date.now();
                 view.busy = true;
                 renderSectorMembers(spec);
                 try {
-                    const snapshot = await loadMarketList({
-                        filter: 'b:' + view.code, sort: 'f12', order: 1, fields: 'f2,f3,f4,f6,f8,f12,f13,f14'
+                    const group = sectorData.find(item => item.code === view.code);
+                    const snapshot = view.sina ? await readSinaSectorMembers(view.code, group?.memberCount) : await loadMarketList({
+                        filter: 'b:' + view.code, sort: 'f12', order: 1, fields: 'f2,f3,f4,f6,f8,f12,f13,f14', force
                     });
-                    const rows = snapshot.rows.flatMap(row => {
+                    const rows = view.sina ? snapshot.rows : snapshot.rows.flatMap(row => {
                         const code = String(row.f12);
                         if (!/^\d{6}$/.test(code) || !row.f14) return [];
                         const id = /^[48]|^92/.test(code) ? '0.' + code :
@@ -11245,7 +11462,8 @@
                             delta: marketNumber(row.f4), amount: marketNumber(row.f6), turnover: marketNumber(row.f8) }];
                     });
                     if (!rows.length || (snapshot.partial && view.rows.length && !view.partial)) throw new Error('成分股数据未完整返回');
-                    Object.assign(view, { rows, at: Date.now(), expected: snapshot.expected, partial: snapshot.partial, delayed: snapshot.delayed, failed: false });
+                    Object.assign(view, { rows, at: Date.now(), expected: snapshot.expected, partial: snapshot.partial,
+                        delayed: snapshot.delayed, source: snapshot.source, failed: false });
                 } catch {
                     view.failed = true;
                 } finally {
@@ -11265,8 +11483,9 @@
                 container.querySelector(`[data-quote-chart="${current.id}"]`)?.focus({ preventScroll: true });
             }
 
-            function openQuoteTrend(id, name, { restoreSector } = {}) {
-                if (!/^(?:\d+\.[\w.-]+|TV\.(?:RTY1|SOX1)|yield\.\d+)$/.test(id)) return;
+            function openQuoteTrend(id, name, { restoreSector, trigger } = {}) {
+                const sinaSector = /^sina\.new_[a-z0-9]+$/i.test(id);
+                if (!sinaSector && !/^(?:\d+\.[\w.-]+|TV\.(?:RTY1|SOX1)|yield\.\d+)$/.test(id)) return;
                 const yieldChart = id.startsWith('yield.');
                 const period = document.getElementById('etf-popup-period');
                 period.value = String(restoreSector?.days || 1);
@@ -11284,8 +11503,8 @@
                     [...holdings, ...marketWatchlist].find(row => getEastmoneySecId(row.code) === id);
                 const stock = stockInstrumentForQuote(id);
                 const instrument = holding ? { code: holding.code, ticker: getTicker(holding.code), market: 'CN', kind: 'etf' } : stock;
-                const sector = /^90\.BK\d+$/i.test(id) ? id.slice(3).toUpperCase() : '';
-                const parentSector = stock && activeQuoteChart?.sector && document.getElementById('etf-sector-members').contains(document.activeElement)
+                const sector = sinaSector ? id.slice(5) : /^90\.BK\d+$/i.test(id) ? id.slice(3).toUpperCase() : '';
+                const parentSector = stock && activeQuoteChart?.sector && document.getElementById('etf-sector-members').contains(trigger || document.activeElement)
                     ? activeQuoteChart : null;
                 if (parentSector) {
                     const table = document.querySelector('.sector-detail-table');
@@ -11293,19 +11512,26 @@
                     parentSector.sector.scrollTop = table.scrollTop;
                 }
                 activeQuoteChart = restoreSector || { id, name, yieldChart, days: yieldChart ? 0 : 1,
-                    previousFocus: parentSector?.previousFocus || document.activeElement, parentSector };
+                    previousFocus: parentSector?.previousFocus || trigger || document.activeElement, parentSector };
                 modal.classList.toggle('etf-detail-mode', Boolean(instrument));
                 modal.classList.toggle('sector-detail-mode', Boolean(sector));
-                modal.querySelector('[data-simple-quote]').hidden = Boolean(instrument);
+                modal.querySelector('[data-simple-quote]').hidden = Boolean(instrument) || sinaSector;
                 document.getElementById('etf-sector-detail').hidden = !sector;
                 document.getElementById('etf-detail-back').hidden = !parentSector;
                 detail.hidden = !instrument;
                 if (sector) {
-                    const view = activeQuoteChart.sector ||= { code: sector, rows: [], query: '', order: 'rise' };
+                    const view = activeQuoteChart.sector ||= { code: sector, sina: sinaSector, rows: [], query: '', order: 'rise' };
                     view.mounted = false;
                     document.getElementById('etf-sector-member-search').value = view.query;
                     document.getElementById('etf-sector-member-sort').value = view.order;
-                    document.getElementById('etf-sector-source').href = 'https://quote.eastmoney.com/bk/90.' + sector + '.html';
+                    const source = document.getElementById('etf-sector-source');
+                    source.href = sinaSector ? 'https://vip.stock.finance.sina.com.cn/mkt/#' + encodeURIComponent(sector) :
+                        'https://quote.eastmoney.com/bk/90.' + sector + '.html';
+                    source.textContent = sinaSector ? '查看新浪财经板块原页' : '查看东方财富板块原页';
+                    if (sinaSector) {
+                        document.getElementById('etf-trend-title').textContent = name + ' · 板块行情';
+                        document.getElementById('etf-trend-subtitle').textContent = '新浪财经 · 成分股行情';
+                    }
                     renderSectorMembers(activeQuoteChart);
                     if (!restoreSector) {
                         const table = document.querySelector('.sector-detail-table');
@@ -11338,7 +11564,12 @@
                 destroyEtfDetailCharts(activeQuoteChart?.etfDetail);
                 trendChart?.destroy();
                 trendChart = null;
-                activeQuoteChart?.previousFocus?.focus();
+                const original = activeQuoteChart?.parentSector || activeQuoteChart;
+                const previous = original?.previousFocus;
+                if (previous?.isConnected) previous.focus();
+                else if (original?.sector) {
+                    document.querySelector(`#etf-sector-gainers [data-quote-chart="${original.id}"], #etf-sector-losers [data-quote-chart="${original.id}"]`)?.focus();
+                }
                 activeQuoteChart = null;
             }
 
@@ -11399,7 +11630,10 @@
                     refreshEtfDetail(spec, force);
                     return;
                 }
-                if (spec.sector) void refreshSectorMembers(spec, force);
+                if (spec.sector) {
+                    void refreshSectorMembers(spec, force);
+                    if (spec.sector.sina) return;
+                }
                 const { id, days, yieldChart } = spec;
                 const daily = yieldChart || days === -1;
                 const entry = quoteChartCacheEntry(id, days);
@@ -12062,7 +12296,11 @@
             function updateDisplayedQuoteHistories() {
                 const codes = holdings.map(item => item.code);
                 const key = codes.join(',');
-                if (quoteHistoriesPending || (key === quoteHistoriesKey && Date.now() - quoteHistoriesAttempt < 60000)) return;
+                const now = Date.now();
+                const today = getChinaDateString();
+                const close = aShareDailyCloseAt(today);
+                const shouldCheckClose = now >= close && quoteHistoriesAttempt < close && isAShareTradingDate(today);
+                if (quoteHistoriesPending || (!shouldCheckClose && key === quoteHistoriesKey && now - quoteHistoriesAttempt < 60000)) return;
                 quoteHistoriesPending = true;
                 quoteHistoriesKey = key;
                 quoteHistoriesAttempt = Date.now();
@@ -12080,6 +12318,38 @@
                 }).catch(() => {}).finally(() => { quoteHistoriesPending = false; });
             }
 
+            let marketDailyPending = false;
+            let marketDailyAttempt = 0;
+
+            function refreshMarketDailyTurnover() {
+                const now = Date.now();
+                const today = getChinaDateString();
+                const close = aShareDailyCloseAt(today);
+                const afterClose = now >= close && isAShareTradingDate(today);
+                const settled = ['sh', 'sz'].every(market => {
+                    const entry = marketDailyHistoryMap[market];
+                    return entry?.bars?.at(-1)?.date === today && entry.fetchedAt >= close;
+                });
+                if (marketDailyPending || (marketDailyAttempt &&
+                    !(afterClose && marketDailyAttempt < close) &&
+                    now - marketDailyAttempt < (afterClose && !settled ? A_SHARE_DAILY_RETRY_MS : HISTORY_CACHE_TTL_MS))) return;
+                marketDailyPending = true;
+                marketDailyAttempt = now;
+                void fetchMarketDailyHistoryBatch().then(history => {
+                    for (const [market, entry] of Object.entries(history)) {
+                        const previous = marketDailyHistoryMap[market]?.bars?.at(-1)?.date || '';
+                        const received = entry.bars.at(-1)?.date || '';
+                        if (received && received >= previous) marketDailyHistoryMap[market] = entry;
+                    }
+                    saveQuoteSnapshot(latestDataMap, indexDataMap, marketTurnoverMap, marketDailyHistoryMap);
+                    renderIndexPanel(indexDataMap, marketTurnoverMap, marketDailyHistoryMap, marketIntradayHistoryMap);
+                }).finally(() => { marketDailyPending = false; });
+            }
+
+            function preferIncomingQuote(incoming, previous) {
+                return incoming?.price > 0 && (!previous?.quoteAt || incoming.quoteAt >= previous.quoteAt);
+            }
+
             async function fetchETFData() {
                 if (isFetching) return;
                 if (editModalOpen) return;
@@ -12090,6 +12360,8 @@
                 badge.textContent = '● 加载中...';
                 badge.className = 'etf-status';
                 if (historyStatus) historyStatus.textContent = '多周期统计：正在读取公开日K数据…';
+                updateDisplayedQuoteHistories();
+                refreshMarketDailyTurnover();
                 try {
                     const trackedCodes = [...new Set([...holdings, ...marketWatchlist].map(item => item.code))];
                     const etfTickers = trackedCodes.map(getTicker);
@@ -12108,14 +12380,12 @@
                         if (match) rawData[match[1]] = `v_${match[1]}="${match[2]}"`;
                     }
 
-                    updateDisplayedQuoteHistories();
-
                     const parsedMap = {};
                     for (const code of trackedCodes) {
                         const raw = rawData[getTicker(code)];
                         const fresh = raw && parseQuote(raw, code);
                         const previous = latestDataMap[code];
-                        const parsed = fresh?.price > 0 ? fresh : previous?.price > 0 ? { ...previous, quoteCached: true } : {
+                        const parsed = preferIncomingQuote(fresh, previous) ? fresh : previous?.price > 0 ? { ...previous, quoteCached: true } : {
                             name: code, price: 0, prevClose: 0, changePct: null, amount: 0
                         };
                         const history = publicHistoryMap[code];
@@ -12178,6 +12448,11 @@
                         if (changePct === 0 && price > 0 && prevClose > 0) {
                             changePct = ((price - prevClose) / prevClose) * 100;
                         }
+                        const previous = indexDataMap[idx.code];
+                        if (previous?.price > 0 && !preferIncomingQuote(parsed, previous)) {
+                            indexMap[idx.code] = previous;
+                            continue;
+                        }
                         const obj = {
                             name: parsed ? parsed.name || idx.name : idx.name,
                             price: price,
@@ -12192,15 +12467,9 @@
                     }
                     indexDataMap = indexMap;
                     marketTurnoverMap = {
-                        sh: parseMarketTurnoverQuote(rawData.s_sh000001 || ''),
-                        sz: parseMarketTurnoverQuote(rawData.s_sz399001 || '')
+                        sh: parseMarketTurnoverQuote(rawData.s_sh000001 || '') || marketTurnoverMap.sh || 0,
+                        sz: parseMarketTurnoverQuote(rawData.s_sz399001 || '') || marketTurnoverMap.sz || 0
                     };
-                    if (!Object.keys(marketDailyHistoryMap).length) {
-                        void fetchMarketDailyHistoryBatch().then(historyMap => {
-                            marketDailyHistoryMap = historyMap;
-                            saveQuoteSnapshot(latestDataMap, indexDataMap, marketTurnoverMap, marketDailyHistoryMap);
-                        });
-                    }
                     void fetchMarketIntradayHistory().then(historyMap => {
                         if (historyMap?.sh?.length && historyMap?.sz?.length) {
                             renderIndexPanel(indexDataMap, marketTurnoverMap, marketDailyHistoryMap, historyMap);
@@ -12221,17 +12490,22 @@
 
                     if (activeQuoteChart) void refreshQuoteTrend();
 
-                    document.getElementById('etf-update-time').textContent = '北京时间 ' + portfolioQuoteClock.format(Date.now());
-                    document.getElementById('etf-index-update-time').textContent = new Date().toLocaleString('zh-CN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit'
-                    });
+                    const checked = marketClock();
                     const quotes = Object.values(parsedMap);
-                    const hasNewQuote = quotes.some(quote => quote.price > 0 && !quote.quoteCached);
-                    badge.textContent = !quotes.length ? '● 无跟踪标的' : hasNewQuote ? '● 行情已更新' :
+                    const latestAt = Math.max(0, ...quotes.map(quote => Number(quote.quoteAt) || 0));
+                    const indexAt = Math.max(0, ...Object.values(indexMap).map(quote => Number(quote.quoteAt) || 0));
+                    const latestStamp = at => at > 0 ? getChinaDateString(new Date(at)) + ' ' + marketClock(at) : '时间未提供';
+                    document.getElementById('etf-update-time').textContent = `源报价 ${latestStamp(latestAt)} · 北京时间 ${checked} 已检查`;
+                    document.getElementById('etf-index-update-time').textContent = `源报价 ${latestStamp(indexAt)} · ${checked} 已检查`;
+                    const hasQuote = quotes.some(quote => quote.price > 0 && !quote.quoteCached);
+                    const phase = aShareQuoteSchedule().phase;
+                    const currentClose = latestAt > 0 && getChinaDateString(new Date(latestAt)) === getChinaDateString() &&
+                        stockBreadthMinute({ at: latestAt }) >= 900;
+                    const phaseText = phase === 'session' ? '盘中行情' :
+                        ['closed', 'settling'].includes(phase) ? currentClose ? '盘后报价' : '等待收盘报价' : '最近报价';
+                    badge.textContent = !quotes.length ? '● 无跟踪标的' : hasQuote ? '● ' + phaseText :
                         quotes.some(quote => quote.price > 0) ? '● 缓存行情' : '● 等待有效报价';
-                    badge.className = hasNewQuote ? 'etf-status live' : 'etf-status';
+                    badge.className = hasQuote ? 'etf-status live' : 'etf-status';
                 } catch (err) {
                     const snapshot = loadQuoteSnapshot();
                     if (snapshot?.etfMap && Object.keys(snapshot.etfMap).length) {
@@ -12245,10 +12519,10 @@
                         renderETFTable(latestDataMap);
                         renderIndexPanel(indexDataMap, marketTurnoverMap, marketDailyHistoryMap, marketIntradayHistoryMap);
                             hydrateRealOperationMonitor();
-                        const cachedAt = snapshot.savedAt ? new Date(snapshot.savedAt).toLocaleString('zh-CN') : '--';
+                        const cachedAt = snapshot.savedAt ? getChinaDateString(new Date(snapshot.savedAt)) + ' ' + marketClock(snapshot.savedAt) : '--';
                         badge.textContent = '● 缓存行情';
                         badge.className = 'etf-status';
-                        document.getElementById('etf-update-time').textContent = `实时行情暂不可用，展示 ${cachedAt} 的公开数据`;
+                        document.getElementById('etf-update-time').textContent = `报价检查失败 · 保留缓存 · 北京时间 ${cachedAt} 保存`;
                         if (historyStatus) historyStatus.textContent = '多周期统计：展示最近一次已获取的公开日K数据';
                     } else {
                         badge.textContent = '● 异常';
@@ -12317,6 +12591,31 @@
 
                 const volEl = document.getElementById('etf-volume-increase');
                 const estimateEl = document.getElementById('etf-estimated-turnover');
+                const today = getChinaDateString();
+                const { phase } = aShareQuoteSchedule();
+                const afterClose = phase === 'settling' || phase === 'closed';
+                const finalDaily = afterClose && ['sh', 'sz'].every(market =>
+                    dailyHistoryMap[market]?.fetchedAt >= aShareDailyCloseAt(today)) ? getMarketDailyComparison(dailyHistoryMap) : null;
+                if (finalDaily?.latestDate === today) {
+                    if (totalEl) {
+                        totalEl.textContent = (finalDaily.latestTotal / 1e8).toFixed(2) + ' 亿';
+                        totalEl.title = `${today} · 沪深日线成交额`;
+                    }
+                    if (volEl) {
+                        const diff = finalDaily.latestTotal - finalDaily.previousTotal;
+                        const rate = diff / finalDaily.previousTotal * 100;
+                        volEl.textContent = `${formatMarketPct(rate)} (${diff > 0 ? '+' : ''}${(diff / 1e8).toFixed(2)}亿)`;
+                        volEl.title = `${today} 全天成交额与 ${finalDaily.previousDate} 对比`;
+                        volEl.className = 'number ' + globalValueClass(rate);
+                    }
+                    if (estimateEl) {
+                        estimateEl.textContent = (finalDaily.latestTotal / 1e8).toFixed(2) + ' 亿（已收盘）';
+                        estimateEl.title = `${today} · 东方财富沪深日线成交额`;
+                        estimateEl.className = 'number neutral';
+                    }
+                    return;
+                }
+                if (totalEl) totalEl.title = '沪深市场合计 · 最新指数快照';
                 const intradayMetrics = calculateSameTimeTurnoverMetrics(aTotalAmount, intradayHistoryMap);
                 const smartForecast = intradayMetrics.forecast || forecastTurnoverSmart(intradayHistoryMap);
                 const progress = intradayMetrics.progress;
@@ -12338,6 +12637,10 @@
                     if (smartForecast.point !== null && smartForecast.confidenceLabel === '实际值') {
                         estimateEl.textContent = `${(smartForecast.point / 1e8).toFixed(2)} 亿（已收盘）`;
                         estimateEl.title = '东方财富沪深分时最后共同分钟累计；收盘后显示实际值。';
+                        estimateEl.className = 'number neutral';
+                    } else if (afterClose) {
+                        estimateEl.textContent = '等待沪深收盘数据';
+                        estimateEl.title = '收到完整的沪深分时或当日收盘日线后显示实际值。';
                         estimateEl.className = 'number neutral';
                     } else if (smartForecast.point !== null) {
                         estimateEl.textContent = `${(smartForecast.point / 1e8).toFixed(2)} 亿 · ${smartForecast.confidenceLabel}置信`;
@@ -12403,31 +12706,216 @@
                     .then(data => ({ ...data, delayedSource: true })));
             }
 
+            let publicQuoteScriptId = 0;
+
+            function withQuoteParameter(url, key, value) {
+                const next = new URL(url);
+                next.searchParams.set(key, value);
+                return next.href;
+            }
+
+            function readPublicQuoteScript(urlForName, kind, fixedName) {
+                const name = fixedName || '__publicQuote' + Date.now() + '_' + (++publicQuoteScriptId);
+                return new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    let settled = false;
+                    const finish = (error, payload) => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        script.remove();
+                        if (!delete window[name]) window[name] = undefined;
+                        error ? reject(error) : resolve(payload);
+                    };
+                    const timer = setTimeout(() => finish(new Error('行情脚本超时')), 3800);
+                    window[name] = kind === 'callback' ? payload => finish(null, payload) : undefined;
+                    script.onload = () => kind === 'variable' && window[name] !== undefined ?
+                        finish(null, window[name]) : finish(new Error('行情脚本没有返回数据'));
+                    script.onerror = () => finish(new Error('行情脚本不可用'));
+                    script.src = urlForName(name);
+                    if (fixedName === 'S_Finance_bankuai_sinaindustry') script.charset = 'gb18030';
+                    document.head.append(script);
+                });
+            }
+
+            const marketListRoutes = new Map();
+            const marketListUnavailableUntil = new Map();
+            const marketListNodes = [
+                { host: 'push2.eastmoney.com' }, { host: '82.push2.eastmoney.com' },
+                { host: '17.push2.eastmoney.com' }, { host: 'push2delay.eastmoney.com', delayed: true }
+            ].flatMap(node => [{ ...node, method: 'fetch' }, { ...node, method: 'script' }]);
+
+            async function readMarketListPage(params, routeKey, isUsable) {
+                const read = async route => {
+                    const url = `https://${route.host}/api/qt/clist/get?${params}`;
+                    const payload = route.method === 'fetch' ? await fetchJSONWithTimeout(url, 3200) :
+                        await readPublicQuoteScript(name => withQuoteParameter(url, 'cb', name), 'callback');
+                    const data = payload?.data;
+                    const rows = Object.values(data?.diff || {});
+                    const total = marketNumber(data?.total);
+                    if (payload?.rc !== 0 || !(total > 0) || !rows.some(isUsable)) throw new Error('行情源未返回有效列表');
+                    return { total, rows: rows.filter(isUsable), count: rows.length, delayed: Boolean(route.delayed), route };
+                };
+                const preferred = marketListRoutes.get(routeKey);
+                const selected = preferred?.until > Date.now() ? preferred.route : marketListNodes[0];
+                let result;
+                try { result = await read(selected); }
+                catch {
+                    const alternatives = marketListNodes.filter(node => node !== selected);
+                    try { result = await Promise.any(alternatives.map(read)); }
+                    catch (error) {
+                        if (params.get('pn') === '1') marketListUnavailableUntil.set(routeKey, Date.now() + 30000);
+                        throw error;
+                    }
+                }
+                if (params.get('pn') === '1') marketListUnavailableUntil.delete(routeKey);
+                if (result.route === marketListNodes[0]) marketListRoutes.delete(routeKey);
+                else if (result.route !== preferred?.route || !(preferred.until > Date.now())) {
+                    marketListRoutes.set(routeKey, { route: result.route, until: Date.now() + 120000 });
+                }
+                return result;
+            }
+
+            async function readSinaMarketPage(path, scriptFirst = false, allowEmpty = false) {
+                const base = 'https://vip.stock.finance.sina.com.cn/quotes_service/api/';
+                const requireRows = payload => {
+                    if (!Array.isArray(payload) || (!allowEmpty && !payload.length)) throw new Error('新浪未返回有效明细');
+                    return payload;
+                };
+                const script = () => readPublicQuoteScript(name => base + 'jsonp.php/var%20' + name + '=/' + path, 'variable').then(requireRows);
+                const direct = () => fetchJSONWithTimeout(base + 'json_v2.php/' + path, 3200).then(requireRows);
+                return scriptFirst ? script().catch(direct) : direct().catch(script);
+            }
+
+            async function readSinaSectorMembers(code, count) {
+                const size = 50;
+                const page = number => {
+                    const params = new URLSearchParams({ node: code, page: number, num: size, sort: 'symbol', asc: '1' });
+                    return readSinaMarketPage('Market_Center.getHQNodeData?' + params, false, number > 1);
+                };
+                const first = await page(1);
+                let expected = count > 0 ? count : 0;
+                if (!expected && first.length >= size) {
+                    try {
+                        const query = new URLSearchParams({ node: code });
+                        const response = await fetchJSONWithTimeout('https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeStockCount?' + query, 3200);
+                        expected = Math.max(0, Math.trunc(Number(response)) || 0);
+                    } catch {}
+                }
+                const pageCount = Math.min(20, Math.max(first.length >= size ? 2 : 1, Math.ceil(expected / size)));
+                const rest = await Promise.allSettled(Array.from({ length: pageCount - 1 }, (_, i) => page(i + 2)));
+                const read = [first, ...rest.filter(result => result.status === 'fulfilled').map(result => result.value)].flat();
+                const rows = uniqueMarketRows(read.flatMap(stock => {
+                    const symbol = String(stock.symbol || '');
+                    const ticker = String(stock.code || symbol.slice(2));
+                    if (!/^\d{6}$/.test(ticker) || !stock.name) return [];
+                    const id = symbol.startsWith('sh') ? '1.' + ticker : getEastmoneySecId(ticker);
+                    return [{ id, code: ticker, name: String(stock.name), price: marketNumber(stock.trade),
+                        pct: marketNumber(stock.changepercent), delta: marketNumber(stock.pricechange),
+                        amount: marketNumber(stock.amount), turnover: marketNumber(stock.turnoverratio) }];
+                }));
+                return { rows, expected: Math.max(expected, rows.length),
+                    partial: rest.some(result => result.status === 'rejected') || expected > rows.length ||
+                        (!expected && first.length >= size && read.length >= size * pageCount),
+                    delayed: true, source: '新浪财经' };
+            }
+
+
+            async function readSinaStockRanks(order, isFlow) {
+                const page = number => {
+                    const params = new URLSearchParams({ page: number, num: '50',
+                        sort: isFlow ? 'r0_net' : 'changepercent', asc: order === 1 ? '0' : '1',
+                        ...(isFlow ? { bankuai: '', shichang: '' } : { node: 'hs_a' }) });
+                    const path = (isFlow ? 'MoneyFlow.ssl_bkzj_ssggzj?' : 'Market_Center.getHQNodeData?') + params;
+                    return readSinaMarketPage(path, isFlow);
+                };
+                const results = await Promise.allSettled([page(1), page(2)]);
+                const sign = order === 1 ? 1 : -1;
+                const key = isFlow ? 'mainNetInflow' : 'changePct';
+                const rows = uniqueMarketRows(results.flatMap(result => result.status === 'fulfilled' ? result.value : []).map(item => ({
+                    code: String(item.code || item.symbol?.slice(2) || ''), name: String(item.name || ''), price: marketNumber(item.trade),
+                    changePct: isFlow ? marketNumber(item.changeratio) * 100 : marketNumber(item.changepercent),
+                    amount: marketNumber(item.amount), mainNetInflow: marketNumber(item.r0_net),
+                    mainNetRatio: marketNumber(item.r0_ratio) * 100, sinaFlow: isFlow
+                })).filter(item => /^[036]\d{5}$/.test(item.code) && item.name && item.price > 0 && item[key] * sign > 0))
+                    .sort((a, b) => (b[key] - a[key]) * sign).slice(0, MARKET_RANK_LIMIT);
+                if (!rows.length) throw new Error('新浪榜单暂不可用');
+                return { rows, partial: results.some(result => result.status === 'rejected'), delayed: true, source: '新浪财经' };
+            }
+
+            async function readSinaIndustryBoards() {
+                const data = await readPublicQuoteScript(() => 'https://money.finance.sina.com.cn/q/view/newSinaHy.php', 'variable',
+                    'S_Finance_bankuai_sinaindustry');
+                const rows = Object.values(data || {}).map(value => {
+                    const [code, name, memberCount, , , change, , , , leaderChange, , , leaderName] = String(value).split(',');
+                    return { code, name, changePct: marketNumber(change), leaderName, leaderChangePct: marketNumber(leaderChange),
+                        turnoverRate: 0, riseCount: null, fallCount: null, mainNetInflow: null,
+                        memberCount: marketNumber(memberCount), sina: true };
+                }).filter(item => /^new_\w+$/.test(item.code) && item.code !== 'new_stock' && item.name && Number.isFinite(item.changePct));
+                if (!rows.length) throw new Error('新浪板块暂无有效数据');
+                return { rows, source: '新浪财经', delayed: true };
+            }
+
+            const MARKET_BOARD_CACHE_KEY = 'etf_public_market_boards_v1';
+            const marketBoardCacheKeys = new Set(['etf-sector-update-time', 'etf-stock-flow-update-time', 'etf-stock-change-status']);
+            const marketBoardCache = (() => {
+                try { return JSON.parse(localStorage.getItem(MARKET_BOARD_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+            })();
+
+            function marketBoardStamp(at) {
+                return getChinaDateString(new Date(at)) + ' ' + marketClock(at);
+            }
+
+            function restoreMarketBoard(key, render, state) {
+                const saved = marketBoardCache[key];
+                if (!saved?.snapshot || !(saved.at > 0 && saved.at <= Date.now())) return;
+                try {
+                    render(saved.snapshot);
+                    state.dataAt = marketBoardStamp(saved.at);
+                    state.capturedAt = saved.at;
+                    state.partial = Boolean(saved.snapshot.partial);
+                    state.date = saved.snapshot.date;
+                    state.sourceAt = saved.snapshot.sourceAt;
+                    state.source = saved.snapshot.source;
+                    state.cached = true;
+                } catch {}
+            }
+
+            function saveMarketBoard(key, snapshot) {
+                if (!marketBoardCacheKeys.has(key)) return;
+                marketBoardCache[key] = { snapshot, at: Date.now() };
+                try { localStorage.setItem(MARKET_BOARD_CACHE_KEY, JSON.stringify(marketBoardCache)); } catch {}
+            }
+
+
             function uniqueMarketRows(rows, key = 'code') {
                 return [...new Map(rows.map(row => [String(row[key]), row])).values()];
             }
 
-            async function loadMarketList({ filter, sort, order, fields, limit }) {
+            async function loadMarketList({ filter, sort, order, fields, limit, force = false }) {
+                const routeKey = filter.startsWith('b:') ? 'sector-members' : filter + ':' + sort;
+                if (!force && marketListUnavailableUntil.get(routeKey) > Date.now()) throw new Error('东方财富节点暂不可用');
+                const usable = row => row?.f12 && row.f14 && Number.isFinite(marketNumber(row[sort === 'f12' ? 'f3' : sort])) &&
+                    (!fields.split(',').includes('f2') || marketNumber(row.f2) > 0);
                 async function page(number) {
                     const params = new URLSearchParams({
                         pn: String(number), pz: String(MARKET_PAGE_SIZE), po: String(order), np: '1',
-                        fltt: '2', invt: '2', fid: sort, fs: filter, fields,
+                        fltt: '2', invt: '2', fid: sort, fs: filter, fields: fields + ',f124',
                         ut: 'bd1d9ddb04089700cf9c27f6f7426281'
                     });
-                    const response = await requestMarketJSON('https://push2.eastmoney.com/api/qt/clist/get?' + params);
-                    const data = response?.data;
-                    if (response?.rc !== 0 || !data?.diff || typeof data.diff !== 'object') throw new Error('行情列表不可用');
-                    return { total: marketNumber(data.total), rows: Object.values(data.diff), delayed: response.delayedSource === true };
+                    return readMarketListPage(params, routeKey, usable);
                 }
                 const first = await page(1);
                 if (!first.rows.length || !Number.isFinite(first.total)) throw new Error('行情列表暂无明细');
-                const pageSize = Math.min(MARKET_PAGE_SIZE, first.rows.length);
+                const pageSize = Math.min(MARKET_PAGE_SIZE, first.count);
                 const expected = Math.min(first.total, limit ?? first.total);
                 const count = Math.ceil(expected / pageSize);
                 const additional = await Promise.allSettled(Array.from({ length: count - 1 }, (_, i) => page(i + 2)));
                 const pages = [first, ...additional.filter(item => item.status === 'fulfilled').map(item => item.value)];
                 const combined = uniqueMarketRows(pages.flatMap(item => item.rows).filter(row => row?.f12), 'f12').slice(0, expected);
-                return { rows: combined, expected, partial: combined.length < expected, delayed: pages.some(item => item.delayed) };
+                const sourceAt = Math.max(0, ...combined.map(row => normalizeQuoteTime(row.f124) || 0));
+                return { rows: combined, expected, partial: additional.some(page => page.status === 'rejected') || combined.length < expected,
+                    delayed: pages.some(item => item.delayed), source: '东方财富', sourceAt };
             }
 
             function replaceMarketRows(id, html) {
@@ -12444,27 +12932,42 @@
             async function updateMarketPanel(key, force, load, render) {
                 if (isETFCollapsed) return;
                 const state = marketStatus[key] || (marketStatus[key] = { attemptedAt: 0, dataAt: '' });
-                const interval = isQuoteMarketOpen('CN') ? (state.failed ? 8000 : QUOTE_REFRESH_INTERVAL_MS) : 30000;
+                const schedule = aShareQuoteSchedule();
+                const interval = Math.max(schedule.interval, state.delayed ? 15000 : state.failed ? 8000 : 0);
                 if (state.pending || (!force && Date.now() - state.attemptedAt < interval - 50)) return;
                 const label = document.getElementById(key);
                 state.pending = true;
                 state.attemptedAt = Date.now();
-                if (!state.dataAt) label.textContent = '更新中…';
+                if (!state.dataAt && marketBoardCacheKeys.has(key)) restoreMarketBoard(key, render, state);
+                if (state.cached) label.textContent = '缓存 · ' + state.dataAt + ' · 正在刷新';
+                else if (!state.dataAt) label.textContent = '更新中…';
                 try {
                     const snapshot = await load();
+                    if (snapshot.date && state.date && snapshot.date < state.date) throw new Error('数据源返回较早交易日');
+                    if (snapshot.sourceAt && state.sourceAt && snapshot.sourceAt < state.sourceAt) throw new Error('数据源返回较早快照');
                     if (snapshot.partial && state.dataAt && !state.partial && (!snapshot.date || snapshot.date === state.date)) {
                         throw new Error('分页未完整返回');
                     }
                     render(snapshot);
-                    state.dataAt = marketClock();
                     state.capturedAt = Date.now();
+                    state.dataAt = marketBoardCacheKeys.has(key) ? marketBoardStamp(state.capturedAt) : marketClock();
                     state.partial = Boolean(snapshot.partial);
                     state.failed = false;
+                    state.cached = false;
                     state.date = snapshot.date;
-                    label.textContent = state.dataAt + (snapshot.partial ? ' · 部分数据' : ' · 已更新') + (snapshot.delayed ? ' · 备用行情' : '');
+                    state.sourceAt = snapshot.sourceAt;
+                    state.source = snapshot.source;
+                    state.delayed = Boolean(snapshot.delayed);
+                    saveMarketBoard(key, snapshot);
+                    label.textContent = [
+                        snapshot.source, snapshot.sourceAt ? '行情 ' + marketBoardStamp(snapshot.sourceAt) : '获取 ' + state.dataAt,
+                        snapshot.partial ? '部分数据' : '', snapshot.delayed ? '备用行情' : ''
+                    ].filter(Boolean).join(' · ');
                 } catch {
                     state.failed = true;
-                    label.textContent = state.dataAt ? `更新失败 · 上次 ${state.dataAt}` : '数据暂不可用 · 可手动刷新';
+                    label.textContent = state.dataAt ? ['更新失败', state.source, '保留 ' +
+                        (state.sourceAt ? marketBoardStamp(state.sourceAt) + ' 行情' : state.dataAt + ' 获取的数据')].filter(Boolean).join(' · ') :
+                        '公开行情暂不可用 · 可手动刷新';
                     if (!state.dataAt) {
                         label.closest('.sector-monitor, .stock-flow-monitor')?.querySelectorAll('.market-scroll').forEach(el => {
                             el.innerHTML = '<p class="market-empty">暂未取得数据</p>';
@@ -12477,15 +12980,18 @@
 
             async function fetchSectorData(force = false) {
                 return updateMarketPanel('etf-sector-update-time', force, async () => {
-                    const snapshot = await loadMarketList({
-                        filter: 'm:90+t:2+f:!50', sort: 'f12', order: 1,
-                        fields: 'f3,f8,f12,f14,f62,f104,f105,f128,f136'
-                    });
+                    let snapshot;
+                    try {
+                        snapshot = await loadMarketList({
+                            filter: 'm:90+t:2+f:!50', sort: 'f12', order: 1, force,
+                            fields: 'f3,f8,f12,f14,f62,f104,f105,f128,f136'
+                        });
+                    } catch { return readSinaIndustryBoards(); }
                     return { ...snapshot, rows: snapshot.rows.map(row => ({
                         code: String(row.f12), name: String(row.f14 || ''), changePct: marketNumber(row.f3),
                         turnoverRate: Math.max(0, marketNumber(row.f8) || 0),
-                        mainNetInflow: marketNumber(row.f62), riseCount: marketNumber(row.f104) || 0,
-                        fallCount: marketNumber(row.f105) || 0, leaderName: String(row.f128 || ''),
+                        mainNetInflow: marketNumber(row.f62), riseCount: marketNumber(row.f104),
+                        fallCount: marketNumber(row.f105), leaderName: String(row.f128 || ''),
                         leaderChangePct: marketNumber(row.f136)
                     })).filter(item => item.name && Number.isFinite(item.changePct)) };
                 }, snapshot => {
@@ -14054,8 +14560,12 @@
             function renderSectorRows(items, direction) {
                 if (!items.length) return '<p class="market-empty">暂无符合条件的行业板块</p>';
                 return items.map(item => `<div class="sector-row">
-                    <div><div class="sector-name">${marketTrendButton('90.' + item.code, item.name)}</div>
-                    <div class="sector-meta">${item.leaderName ? `领涨 ${escapeHTML(item.leaderName)} <span class="${globalValueClass(item.leaderChangePct)}">${formatMarketPct(item.leaderChangePct)}</span> · ` : ''}涨${item.riseCount}/跌${item.fallCount} · 净额 ${formatFlow(item.mainNetInflow)}</div></div>
+                    <div><div class="sector-name">${marketTrendButton((item.sina ? 'sina.' : '90.') + item.code, item.name)}</div>
+                    <div class="sector-meta">${[
+                        item.leaderName ? `领涨 ${escapeHTML(item.leaderName)} <span class="${globalValueClass(item.leaderChangePct)}">${formatMarketPct(item.leaderChangePct)}</span>` : '',
+                        Number.isFinite(item.riseCount) && Number.isFinite(item.fallCount) ? `涨${item.riseCount}/跌${item.fallCount}` : '',
+                        Number.isFinite(item.mainNetInflow) ? '净额 ' + formatFlow(item.mainNetInflow) : ''
+                    ].filter(Boolean).join(' · ') || '—'}</div></div>
                     <div><div class="sector-change ${direction}">${formatMarketPct(item.changePct)}</div>
                     <div class="sector-score">异动强度 ${getSectorSignalScore(item).toFixed(0)}</div></div>
                 </div>`).join('');
@@ -14069,15 +14579,20 @@
                 replaceMarketRows('etf-sector-losers', renderSectorRows(losers, 'down'));
                 showMarketCount('etf-sector-up-count', gainers.length, '个');
                 showMarketCount('etf-sector-down-count', losers.length, '个');
-                document.getElementById('etf-sector-summary').textContent = `已读取 ${sectorData.length} 个行业板块 · 按涨跌幅、主力净额、换手率和涨跌家数差计算异动强度 · 滚动查看完整列表`;
+                document.getElementById('etf-sector-summary').textContent = sectorData.some(item => item.sina) ?
+                    `新浪行业口径 · ${sectorData.length} 个板块 · 按涨跌幅排序` :
+                    `已读取 ${sectorData.length} 个行业板块 · 按涨跌幅、主力净额、换手率和涨跌家数差计算异动强度 · 滚动查看完整列表`;
             }
 
-            async function getStockRank(sort, order) {
+            async function getStockRank(sort, order, force) {
                 const isFlow = sort === 'f62';
-                const result = await loadMarketList({
-                    filter: STOCK_MARKET_FILTER, sort, order, limit: MARKET_RANK_LIMIT,
-                    fields: isFlow ? 'f2,f3,f6,f8,f12,f14,f62,f66,f72,f184' : 'f2,f3,f6,f12,f14'
-                });
+                let result;
+                try {
+                    result = await loadMarketList({
+                        filter: STOCK_MARKET_FILTER, sort, order, limit: MARKET_RANK_LIMIT, force,
+                        fields: isFlow ? 'f2,f3,f6,f8,f12,f14,f62,f66,f72,f184' : 'f2,f3,f6,f12,f14'
+                    });
+                } catch { return readSinaStockRanks(order, isFlow); }
                 const sign = order === 1 ? 1 : -1;
                 const key = isFlow ? 'mainNetInflow' : 'changePct';
                 return { ...result, rows: result.rows.map(row => ({
@@ -14089,13 +14604,15 @@
                     .sort((a, b) => (b[key] - a[key]) * sign) };
             }
 
-            async function readStockRanks(sort) {
-                const [rising, falling] = await Promise.allSettled([getStockRank(sort, 1), getStockRank(sort, 0)]);
+            async function readStockRanks(sort, force) {
+                const [rising, falling] = await Promise.allSettled([getStockRank(sort, 1, force), getStockRank(sort, 0, force)]);
                 const up = rising.status === 'fulfilled' ? rising.value : null;
                 const down = falling.status === 'fulfilled' ? falling.value : null;
                 if (!up && !down) throw new Error('两侧榜单均不可用');
                 return { up: up?.rows, down: down?.rows, partial: !up || !down || up.partial || down.partial,
-                    delayed: up?.delayed || down?.delayed };
+                    delayed: up?.delayed || down?.delayed,
+                    source: [...new Set([up?.source, down?.source].filter(Boolean))].join(' / '),
+                    sourceAt: (!up || up.sourceAt) && (!down || down.sourceAt) ? Math.max(up?.sourceAt || 0, down?.sourceAt || 0) : 0 };
             }
 
             function displayStockRank(id, countID, rows, render) {
@@ -14111,7 +14628,7 @@
             }
 
             function fetchStockFlowData(force = false) {
-                return updateMarketPanel('etf-stock-flow-update-time', force, () => readStockRanks('f62'), snapshot => {
+                return updateMarketPanel('etf-stock-flow-update-time', force, () => readStockRanks('f62', force), snapshot => {
                     displayStockRank('etf-stock-inflow-list', 'etf-stock-inflow-count', snapshot.up, rows => renderStockFlowRows(rows, 'inflow'));
                     displayStockRank('etf-stock-outflow-list', 'etf-stock-outflow-count', snapshot.down, rows => renderStockFlowRows(rows, 'outflow'));
                 });
@@ -14128,7 +14645,7 @@
             }
 
             function fetchStockChangeData(force = false) {
-                return updateMarketPanel('etf-stock-change-status', force, () => readStockRanks('f3'), snapshot => {
+                return updateMarketPanel('etf-stock-change-status', force, () => readStockRanks('f3', force), snapshot => {
                     displayStockRank('etf-stock-gainers', 'etf-stock-gainers-count', snapshot.up, rows => renderRankRows(rows, 'up'));
                     displayStockRank('etf-stock-losers', 'etf-stock-losers-count', snapshot.down, rows => renderRankRows(rows, 'down'));
                 });
@@ -14153,15 +14670,19 @@
                     return { at: time < 1e12 ? time * 1000 : time, up: marketNumber(row?.f104),
                         down: marketNumber(row?.f105), flat: marketNumber(row?.f106) };
                 });
-                if (![sh, sz].every(validStockBreadth) || Math.abs(sh.at - sz.at) > 120000 ||
+                if (![sh, sz].every(validStockBreadth) ||
                     getChinaDateString(new Date(sh.at)) !== getChinaDateString(new Date(sz.at))) throw new Error('沪深行情尚未同步');
+                const closingPair = stockBreadthMinute(sh) === 900 && stockBreadthMinute(sz) === 900;
+                if (!closingPair && Math.abs(sh.at - sz.at) > 120000) throw new Error('沪深行情尚未同步');
                 const at = Math.min(sh.at, sz.at);
                 return { at, up: sh.up + sz.up, down: sh.down + sz.down, flat: sh.flat + sz.flat,
                     delayed: payload.delayedSource === true };
             }
 
             function stockBreadthMinute(point) {
-                return (Math.floor(point.at / 60000) + 480) % 1440;
+                const minute = (Math.floor(point.at / 60000) + 480) % 1440;
+                if (minute > 900 && minute <= 930 && isAShareTradingDate(getChinaDateString(new Date(point.at)))) return 900;
+                return minute;
             }
 
             function stockBreadthInSession(minute) {
@@ -14240,7 +14761,8 @@
                 const stamp = at.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hourCycle: 'h23' });
                 document.getElementById('etf-stock-breadth-asof').textContent =
                     `统计 ${total.toLocaleString('zh-CN')} 家 · 行情截至 ${day} ${stamp}` +
-                    (latest.delayed ? ' · 备用行情' : '') + (day !== getChinaDateString() ? ' · 历史快照' : '');
+                    (latest.delayed ? ' · 备用行情' : '') + (day !== getChinaDateString() ? ' · 历史快照' :
+                        stockBreadthMinute(latest) === 900 ? ' · 收盘快照' : '');
                 renderStockBreadthChart();
             }
 
@@ -14275,11 +14797,9 @@
                 const status = document.getElementById('etf-stock-breadth-status');
                 if (!status || stockBreadth.busy) return;
                 const now = Date.now();
-                const clock = new Date(now + 8 * 3600000);
-                const minute = clock.getUTCHours()*60 + clock.getUTCMinutes();
-                const weekday = clock.getUTCDay();
-                const live = weekday >= 1 && weekday <= 5 && stockBreadthInSession(minute);
-                if (!force && now - stockBreadth.requestAt < (live ? 950 : 60000)) return;
+                const schedule = aShareQuoteSchedule(now);
+                const live = schedule.phase === 'session';
+                if (!force && now - stockBreadth.requestAt < schedule.interval - 50) return;
                 stockBreadth.requestAt = now;
                 stockBreadth.busy = true;
                 try {
@@ -14343,11 +14863,12 @@
                 const today = getChinaDateString();
                 const days = Array.from({ length: 12 }, (_, i) => shiftDateString(today, i * -1))
                     .filter(day => ![0, 6].includes(new Date(day + 'T00:00:00Z').getUTCDay()));
-                const allowEmptyToday = getTradingProgress().phase !== 'preopen';
+                const allowToday = isAShareTradingDate(today) && getTradingProgress().phase !== 'preopen';
                 for (const date of days) {
-                    if (date === today && !allowEmptyToday) continue;
-                    const [up, down] = await Promise.all([loadLimitPool('up', date), loadLimitPool('down', date)]);
+                    if (!isAShareTradingDate(date) || (date === today && !allowToday)) continue;
                     const key = date.replaceAll('-', '');
+                    const [up, down] = await Promise.all([loadLimitPool('up', date), loadLimitPool('down', date)]);
+                    if ([up, down].some(pool => pool.sourceDate && pool.sourceDate !== key)) continue;
                     if (up.total || down.total || (up.sourceDate === key && down.sourceDate === key)) {
                         return { date, up, down, partial: up.partial || down.partial };
                     }
@@ -14392,7 +14913,7 @@
                         </div>
                         <div class="stock-flow-value ${direction}">
                             <div class="stock-flow-amount">${formatFlow(item.mainNetInflow)}</div>
-                            <div class="stock-flow-ratio">净占比 <span class="${globalValueClass(item.mainNetRatio)}">${ratioText}</span></div>
+                            <div class="stock-flow-ratio">${item.sinaFlow ? '新浪净占比' : '净占比'} <span class="${globalValueClass(item.mainNetRatio)}">${ratioText}</span></div>
                         </div>
                     </div>`;
                 }).join('');
@@ -14809,18 +15330,23 @@
 
             function startETFAutoRefresh() {
                 stopETFAutoRefresh();
-                if (document.getElementById('etf-auto-refresh').checked && !editModalOpen && !isETFCollapsed) {
-                    const phase = getTradingProgress().phase;
-                    const interval = phase === 'trading' ? QUOTE_REFRESH_INTERVAL_MS : (phase === 'midday' ? 60 * 1000 : 5 * 60 * 1000);
+                if (document.getElementById('etf-auto-refresh').checked && !editModalOpen && !isETFCollapsed && !document.hidden) {
+                    const { phase, interval } = aShareQuoteSchedule();
                     etfTimer = setInterval(fetchETFData, interval);
                     etfRefreshIntervalMs = interval;
+                    etfRefreshPhase = phase;
                     const status = document.getElementById('etf-status-badge');
-                    if (status && phase !== 'trading') status.title = phase === 'midday' ? '午间休市，每60秒检查一次数据。' : '非交易时段，每5分钟检查一次数据。';
+                    const detail = phase === 'session' ? '盘中每秒检查' : phase === 'settling' ? '收盘后一小时每15秒检查' : '休市期间每60秒检查';
+                    if (status) status.title = detail + '，以行情源提供的报价时间为准。';
                 }
             }
 
-            function stopETFAutoRefresh() { if (etfTimer) { clearInterval(etfTimer);
-                    etfTimer = null; } etfRefreshIntervalMs = 0; }
+            function stopETFAutoRefresh() {
+                if (etfTimer) clearInterval(etfTimer);
+                etfTimer = null;
+                etfRefreshIntervalMs = 0;
+                etfRefreshPhase = '';
+            }
 
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) stopETFAutoRefresh();
@@ -14856,12 +15382,18 @@
             }, NORTHBOUND_REFRESH_INTERVAL_MS);
 
             setInterval(() => {
-                void fetchStockBreadth();
                 if (document.hidden || isETFCollapsed) return;
+                void fetchStockBreadth();
                 if (document.getElementById('etf-auto-refresh')?.checked && !editModalOpen) {
-                    const phase = getTradingProgress().phase;
-                    const interval = phase === 'trading' ? QUOTE_REFRESH_INTERVAL_MS : phase === 'midday' ? 60000 : 300000;
-                    if (etfRefreshIntervalMs !== interval) startETFAutoRefresh();
+                    const { phase, interval } = aShareQuoteSchedule();
+                    if (etfRefreshPhase !== phase || etfRefreshIntervalMs !== interval) {
+                        const enteringClose = phase === 'settling';
+                        startETFAutoRefresh();
+                        if (enteringClose) {
+                            requestPortfolioQuoteUpdate();
+                            refreshETFMarketBoards(true);
+                        }
+                    }
                 }
                 refreshETFMarketBoards();
                 void tickPaperBook();
