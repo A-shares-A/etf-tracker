@@ -11316,7 +11316,11 @@
                 return Number.isFinite(value) && value > 0 ? value.toFixed(digits) : '—';
             }
 
-            const popupDetailCache = new Map();
+            const POPUP_DETAIL_STORAGE = 'etf_popup_detail_v1';
+            const popupDetailCache = (() => {
+                try { return new Map(JSON.parse(localStorage.getItem(POPUP_DETAIL_STORAGE) || '[]')); }
+                catch { return new Map(); }
+            })();
             const popupMarketRoutes = new Map();
 
             function racePopupReads(readers, delays, signal) {
@@ -11369,6 +11373,14 @@
                 popupDetailCache.set(spec.id, { ...previous, [field]: data });
                 if (popupDetailCache.size > 32) popupDetailCache.delete(popupDetailCache.keys().next().value);
             }
+
+            function savePopupDetails() {
+                try { localStorage.setItem(POPUP_DETAIL_STORAGE, JSON.stringify([...popupDetailCache])); } catch {}
+            }
+            window.addEventListener('pagehide', savePopupDetails);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) savePopupDetails();
+            });
 
             function popupPriceSnapshot(row, label = '') {
                 if (!(row?.price > 0)) return null;
@@ -11424,10 +11436,51 @@
                     pct: prev > 0 ? (last.close / prev - 1) * 100 : NaN };
             }
 
+            function popupQuoteDate(quote) {
+                return quote?.time > 0 ? getChinaDateString(new Date(quote.time)) : '';
+            }
+
+            function popupDisplayQuote(detail) {
+                if (detail.market !== 'CN') return detail.quote || detail.preview || popupMinuteSnapshot(detail) || {};
+                const candidates = [detail.quote, detail.closeQuote, detail.preview, popupMinuteSnapshot(detail)].filter(Boolean);
+                if (!candidates.length) return {};
+                const latestDate = candidates.map(popupQuoteDate).sort().at(-1);
+                let current = candidates.filter(quote => popupQuoteDate(quote) === latestDate);
+                const close = detail.closeQuote;
+                if (close && current.includes(close) && detail.quote?.time < close.time) {
+                    current = [close, ...current.filter(quote => quote !== close)];
+                }
+                const [primary, ...supplements] = current;
+                const quote = { ...primary };
+                const sources = new Set();
+                for (const extra of supplements) {
+                    for (const key of ['prev', 'open', 'high', 'low', 'lots', 'amount', 'average', 'ratio', 'turnover',
+                        'amplitude', 'upLimit', 'downLimit', 'high52', 'low52', 'marketCap', 'floatCap', 'pe', 'pb', 'shares', 'nav']) {
+                        if (!Number.isFinite(quote[key]) && Number.isFinite(extra[key])) {
+                            quote[key] = extra[key];
+                            if (extra.source && extra.source !== quote.source) sources.add(extra.source);
+                        }
+                    }
+                }
+                if (quote.prev > 0) {
+                    if (!Number.isFinite(quote.delta)) quote.delta = quote.price - quote.prev;
+                    if (!Number.isFinite(quote.pct)) quote.pct = (quote.price / quote.prev - 1) * 100;
+                }
+                if (!Number.isFinite(quote.average) && quote.amount > 0 && quote.lots > 0) {
+                    quote.average = quote.amount / (quote.lots * (detail.market === 'CN' ? 100 : 1));
+                }
+                quote.supplementSources = [...sources];
+                return quote;
+            }
+
+            function popupHasBook(quote) {
+                return [quote?.asks, quote?.bids].some(side => side?.some(level => level.price > 0 && level.lots > 0));
+            }
+
             function renderEtfDetailQuote(spec) {
                 const detail = spec.etfDetail;
-                const { received, ...quote } = detail.quote || detail.preview || popupMinuteSnapshot(detail) || {};
-                const book = detail.quote;
+                const { received, ...quote } = popupDisplayQuote(detail);
+                const book = detail.book;
                 const metrics = detail.stockMetrics;
                 if (metrics && (!quote.time || getChinaDateString(new Date(metrics.time)) === getChinaDateString(new Date(quote.time)))) {
                     for (const key of ['turnover', 'pe', 'pb', 'amplitude']) {
@@ -11448,7 +11501,9 @@
                 const timeText = [
                     quote.source ? '来源 ' + quote.source : '', opened ? '交易时段' : '非交易时段', timestamp ? '报价 ' + timestamp + '（北京）' : '等待报价',
                     quote.cached ? '上次可用报价' : '', opened && quote.time && !recent ? '报价时间较早' : '',
-                    quote.previewLabel && quote.previewLabel !== '分时末价' ? quote.previewLabel : '', detail.channels.quote?.failed ? '盘口刷新失败' : ''
+                    quote.previewLabel && quote.previewLabel !== '分时末价' ? quote.previewLabel : '',
+                    quote.supplementSources?.length ? '部分字段 ' + quote.supplementSources.join(' / ') : '',
+                    detail.channels.quote?.failed && opened ? '完整报价刷新失败' : ''
                 ].filter(Boolean).join(' · ');
                 const quoteDisplay = JSON.stringify([quote, fund, timeText, book?.time, book?.bids, book?.asks, book?.cached]);
                 if (detail.quoteDisplay === quoteDisplay) return;
@@ -11508,9 +11563,9 @@
                 ]);
                 const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && book?.prev > 0 ? cell.price - book.prev : NaN)}">${priceText(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
                 document.getElementById('etf-detail-book-source').textContent = [book?.source,
-                    book?.time && marketClock(book.time), book?.cached && '上次可用盘口'].filter(Boolean).join(' · ');
+                    book?.time && etfDetailClock.format(book.time), book && (!opened || book.cached) && '上次可用盘口'].filter(Boolean).join(' · ');
                 document.getElementById('etf-detail-order-book').innerHTML = !book?.asks && !book?.bids ?
-                    `<tr><td colspan="3">${book || detail.channels.quote?.failed ? '暂未返回五档委托' : '正在读取五档盘口…'}</td></tr>` :
+                    `<tr><td colspan="3">${!opened ? '盘后暂无可用五档委托' : detail.quote || detail.channels.quote?.failed ? '暂未返回五档委托' : '正在读取五档盘口…'}</td></tr>` :
                     ETF_DETAIL_BOOK_LEVELS.slice().reverse().map(number => levelRow('卖', number, book.asks?.[number - 1])).join('') +
                     ETF_DETAIL_BOOK_LEVELS.map(number => levelRow('买', number, book.bids?.[number - 1])).join('');
                 renderEtfDetailTape(spec);
@@ -11523,8 +11578,9 @@
                     `<tr><td>${trade.time}</td><td class="${globalValueClass(trade.price - detail.tapePrevClose)}">${etfDetailPrice(trade.price, detail.digits)}</td><td>${trade.volume.toLocaleString('zh-CN')}</td></tr>`).join('') :
                     '<tr><td colspan="3">暂无成交明细</td></tr>';
                 document.getElementById('etf-detail-tape-status').textContent =
-                    detail.channels.tape?.failed ? detail.tape?.length ? '东方财富 · 保留上次返回' : '东方财富 · 暂未返回成交明细' :
-                    detail.tape?.length ? detail.tapeCached ? '东方财富 · 上次可用记录' : '东方财富 · 最新可用记录' : '东方财富 · 正在读取成交明细';
+                    detail.tape?.length ? [detail.tapeCached ? '东方财富 · 上次可用记录' : '东方财富 · 最新可用记录',
+                        detail.tapeCached && detail.tapeAt && '获取于 ' + etfDetailClock.format(detail.tapeAt)].filter(Boolean).join(' · ') :
+                        detail.channels.tape?.failed ? '东方财富 · 暂未返回成交明细' : '东方财富 · 正在读取成交明细';
             }
 
             const etfDetailCandles = {
@@ -11584,8 +11640,10 @@
                 }
                 const tradingDate = axis && axis.ranges.at(-1).date;
                 const inLastSession = at => at && axis.ranges.some(range => range.date === tradingDate && at >= range.start && at <= range.end + 59999);
+                const close = detail.closeQuote;
                 const prev = spec.days === 1 && axis && (entry?.previousClose > 0 && points.length && inLastSession(chartPointTime(points.at(-1)))
-                    ? entry.previousClose : inLastSession(liveQuote?.time) && liveQuote.prev > 0 ? liveQuote.prev : null);
+                    ? entry.previousClose : inLastSession(liveQuote?.time) && liveQuote.prev > 0 ? liveQuote.prev :
+                        popupQuoteDate(close) === tradingDate && close?.prev > 0 ? close.prev : null);
                 const display = JSON.stringify([spec.days, tradingDate, prev, axis ? slots.map(slot => slot.point) : points]);
                 if (detail.chartDisplay === display) return;
                 const update = Boolean(axis && detail.chartPeriod === spec.days && detail.charts.length === 2);
@@ -11669,6 +11727,9 @@
             function refreshEtfDetail(spec, force) {
                 const detail = spec.etfDetail;
                 const opened = isQuoteMarketOpen(detail.market);
+                const domesticPhase = detail.market === 'CN' ? aShareQuoteSchedule().phase : '';
+                const afterClose = domesticPhase === 'settling' || domesticPhase === 'closed' ||
+                    (domesticPhase === 'rest' && !isAShareTradingDate(getChinaDateString()));
                 const period = spec.days;
                 const interval = opened ? 1000 : 60000;
                 const request = (key, periodMs, read, accept, paint) => {
@@ -11693,7 +11754,21 @@
                         detail.quote = quote;
                         rememberPopupDetail(spec, 'quote', quote);
                     }
+                    if (popupHasBook(quote) && (quote.time || 0) >= (detail.book?.time || 0)) {
+                        detail.book = { time: quote.time, source: quote.source, prev: quote.prev, asks: quote.asks, bids: quote.bids };
+                        rememberPopupDetail(spec, 'book', detail.book);
+                    }
                 }, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
+                if (afterClose && !(popupQuoteDate(detail.quote) === getChinaDateString() &&
+                    detail.quote.time >= Date.parse(getChinaDateString() + 'T15:00:00+08:00') &&
+                    [detail.quote.prev, detail.quote.open, detail.quote.high, detail.quote.low].every(price => price > 0))) {
+                    request('close', interval, () => fetchDomesticCloseSnapshot(spec), snapshot => {
+                        if (snapshot.time >= (detail.closeQuote?.time || 0)) {
+                            detail.closeQuote = snapshot;
+                            rememberPopupDetail(spec, 'closeQuote', snapshot);
+                        }
+                    }, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
+                }
                 if ((detail.kind === 'stock' && detail.market === 'CN') || !detail.quote || detail.quote.cached) {
                     request('stockMetrics', interval, () => fetchStockDetailMetrics(spec.id, detail.requests.signal), snapshot => {
                         if (detail.kind === 'stock' && detail.market === 'CN' && snapshot.time >= (detail.stockMetrics?.time || 0)) {
@@ -11713,17 +11788,20 @@
                     const params = new URLSearchParams({ secid: spec.id, ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', pos: '-20',
                         iscca: '0', fields1: 'f1,f2,f3,f4', fields2: 'f51,f52,f53,f54,f55' });
                     const payload = await requestPopupMarketJSON(`https://push2.eastmoney.com/api/qt/stock/details/get?${params}`,
-                        result => String(result?.data?.code) === detail.code && Array.isArray(result.data.details), detail.requests.signal);
+                        result => String(result?.data?.code) === detail.code && Array.isArray(result.data.details) &&
+                            result.data.details.length > 0, detail.requests.signal);
                     const data = payload?.data;
                     if (String(data?.code) !== detail.code || !Array.isArray(data.details)) throw new Error('成交明细未返回');
                     const tape = data.details.map(row => {
                         const [time, price, volume] = row.split(',');
                         return { time, price: marketNumber(price), volume: marketNumber(volume) };
                     }).filter(trade => /^\d\d:\d\d:\d\d$/.test(trade.time) && trade.price > 0 && trade.volume > 0).reverse();
-                    return { tape, prevClose: marketNumber(data.prePrice) };
+                    if (!tape.length) throw new Error('成交明细为空');
+                    return { tape, prevClose: marketNumber(data.prePrice), at: Date.now() };
                 }, result => {
                     detail.tape = result.tape;
                     detail.tapePrevClose = result.prevClose;
+                    detail.tapeAt = result.at;
                     detail.tapeCached = false;
                     rememberPopupDetail(spec, 'tape', result);
                 }, renderEtfDetailTape);
@@ -11761,19 +11839,14 @@
                 return null;
             }
 
-            async function fetchTencentEtfDetailQuote(code, ticker, signal) {
-                const response = await fetch('https://qt.gtimg.cn/q=' + ticker,
-                    { cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(4200)]) });
-                if (!response.ok) throw new Error('腾讯行情暂不可用');
-                const text = new TextDecoder('gbk').decode(await response.arrayBuffer());
-                const match = [...text.matchAll(/v_([^=\s]+)="([^"]*)"/g)].find(row => row[1] === ticker);
-                const fields = match?.[2].split('~');
+            function parseTencentInstrumentQuote(raw, code) {
+                const fields = raw?.split('~');
                 const price = marketNumber(fields?.[3]);
                 const prevClose = marketNumber(fields?.[4]);
                 const stamp = fields?.[30]?.replace(/\D/g, '');
                 const parts = stamp?.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
                 const time = parts && Date.parse(`${parts[1]}-${parts[2]}-${parts[3]}T${parts[4]}:${parts[5]}:${parts[6]}+08:00`);
-                if (fields?.[2] !== code || !(price > 0) || !normalizeQuoteTime(time)) throw new Error('腾讯 ETF 报价为空');
+                if (fields?.[2] !== code || !(price > 0) || !normalizeQuoteTime(time)) throw new Error('腾讯行情报价为空');
                 const change = marketNumber(fields[32]);
                 return parseEtfDetailQuote(fields, {
                     name: fields[1], price, prevClose, open: marketNumber(fields[5]), quoteAt: time,
@@ -11781,9 +11854,48 @@
                 });
             }
 
+            function fetchTencentInstrumentQuote(code, ticker, signal) {
+                const url = 'https://qt.gtimg.cn/q=' + ticker;
+                return racePopupReads([
+                    async requestSignal => {
+                        const response = await fetch(url, { cache: 'no-store',
+                            signal: AbortSignal.any([requestSignal, AbortSignal.timeout(4200)]) });
+                        if (!response.ok) throw new Error('腾讯行情暂不可用');
+                        const text = new TextDecoder('gbk').decode(await response.arrayBuffer());
+                        const match = [...text.matchAll(/v_([^=\s]+)="([^"]*)"/g)].find(row => row[1] === ticker);
+                        return parseTencentInstrumentQuote(match?.[2], code);
+                    },
+                    requestSignal => readPublicQuoteScript(() => withQuoteParameter(url, '_', Date.now()), 'variable',
+                        requestSignal, 'v_' + ticker).then(raw => parseTencentInstrumentQuote(raw, code))
+                ], [0, 260], signal);
+            }
+
+            async function fetchDomesticCloseSnapshot(spec) {
+                const params = new URLSearchParams({ secid: spec.id, klt: '101', fqt: '0', lmt: '2', end: '20500101',
+                    ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', fields1: 'f1,f2,f3,f4,f5,f6',
+                    fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61' });
+                const latest = payload => {
+                    const data = payload?.data;
+                    if (String(data?.code) !== spec.etfDetail.code || !Array.isArray(data.klines)) return null;
+                    return data.klines.map(line => line.split(',')).reverse().find(([day, open, close, high, low]) =>
+                        /^\d{4}-\d\d-\d\d$/.test(day) && Date.parse(day + 'T15:00:00+08:00') <= Date.now() &&
+                        [open, close, high, low].every(value => Number(value) > 0));
+                };
+                const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params;
+                const payload = await requestPopupMarketJSON(url, latest, spec.etfDetail.requests.signal);
+                const [day, open, close, high, low, lots, amount, amplitude, pct, delta, turnover] = latest(payload);
+                const price = marketNumber(close);
+                const move = marketNumber(delta);
+                return { name: payload.data.name, source: '东方财富', previewLabel: '收盘日线',
+                    time: Date.parse(day + 'T15:00:00+08:00'), price, prev: Number.isFinite(move) ? price - move : NaN,
+                    open: marketNumber(open), high: marketNumber(high), low: marketNumber(low), lots: marketNumber(lots),
+                    amount: marketNumber(amount), amplitude: marketNumber(amplitude), pct: marketNumber(pct), delta: move,
+                    turnover: marketNumber(turnover) };
+            }
+
             async function fetchStockDetailMetrics(id, signal) {
                 // Asking stock/get for extra fields drops its five-level order book.
-                const params = new URLSearchParams({ secids: id, fields: 'f2,f7,f8,f9,f12,f13,f23,f124,f3,f4,f5,f6,f14,f15,f16,f17,f18',
+                const params = new URLSearchParams({ secids: id, fields: 'f2,f7,f8,f9,f12,f13,f23,f124,f3,f4,f5,f6,f14,f15,f16,f17,f18,f10,f20,f21',
                     fltt: '2', invt: '2', np: '1', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                 const findRow = payload => payload?.rc === 0 && Object.values(payload.data?.diff || {}).find(row =>
                     `${row?.f13}.${row?.f12}` === id && normalizeQuoteTime(row.f124));
@@ -11798,20 +11910,35 @@
                     name: row.f14, price, prev, pct: Number.isFinite(pct) ? pct : prev > 0 ? (price / prev - 1) * 100 : NaN,
                     delta: Number.isFinite(delta) ? delta : prev > 0 ? price - prev : NaN,
                     open: marketNumber(row.f17), high: marketNumber(row.f15), low: marketNumber(row.f16),
-                    lots: marketNumber(row.f5), amount: marketNumber(row.f6) };
+                    lots: marketNumber(row.f5), amount: marketNumber(row.f6), ratio: marketNumber(row.f10),
+                    marketCap: marketNumber(row.f20), floatCap: marketNumber(row.f21) };
             }
 
             async function fetchInstrumentDetailQuote(spec) {
-                const { code, market, kind, ticker } = spec.etfDetail;
+                const { code, market, kind, ticker, requests } = spec.etfDetail;
+                const fromEastmoney = signal => fetchEastmoneyInstrumentDetailQuote(spec, signal);
+                const fromTencent = signal => fetchTencentInstrumentQuote(code, ticker, signal);
+                if (market !== 'CN') return fromEastmoney(requests.signal);
                 if (kind === 'etf') {
-                    try { return await fetchTencentEtfDetailQuote(code, ticker, spec.etfDetail.requests.signal); }
-                    catch { /* Use the regular Eastmoney quote if the ETF feed is unavailable. */ }
+                    try { return await fromTencent(requests.signal); }
+                    catch { return fromEastmoney(requests.signal); }
                 }
+                if (isQuoteMarketOpen('CN')) {
+                    try { return await fromEastmoney(requests.signal); }
+                    catch { return fromTencent(requests.signal); }
+                }
+                return racePopupReads([fromEastmoney, fromTencent], [0, 320], requests.signal);
+            }
+
+            async function fetchEastmoneyInstrumentDetailQuote(spec, signal) {
+                const { code, market } = spec.etfDetail;
                 // The default domestic response includes the public five-level order book.
                 const params = new URLSearchParams({ secid: spec.id, fltt: '2', invt: '2', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                 if (market !== 'CN') params.set('fields', 'f43,f44,f45,f46,f47,f48,f50,f51,f52,f57,f58,f60,f86,f116,f117,f162,f167,f168,f169,f170,f171');
                 const result = await requestPopupMarketJSON('https://push2.eastmoney.com/api/qt/stock/get?' + params,
-                    payload => payload?.rc === 0 && String(payload.data?.f57) === code && marketNumber(payload.data?.f43) > 0, spec.etfDetail.requests.signal);
+                    payload => payload?.rc === 0 && String(payload.data?.f57) === code && marketNumber(payload.data?.f43) > 0 &&
+                        (market !== 'CN' || isQuoteMarketOpen('CN') ||
+                            [payload.data.f44, payload.data.f45, payload.data.f46].every(value => marketNumber(value) > 0)), signal);
                 const d = result?.data;
                 const price = marketNumber(d?.f43);
                 if (result?.rc !== 0 || String(d?.f57) !== code || !(price > 0)) throw new Error('报价为空');
@@ -11989,7 +12116,9 @@
                     const state = activeQuoteChart.etfDetail = { ...instrument, unit, digits: holding || market === 'HK' ? 3 : 2,
                         kind: holding ? 'etf' : 'stock', charts: [], series: {}, channels: {}, requests: new AbortController(),
                         quote: saved?.quote && { ...saved.quote, cached: true }, stockMetrics: saved?.stockMetrics,
-                        tape: saved?.tape?.tape, tapePrevClose: saved?.tape?.prevClose, tapeCached: Boolean(saved?.tape) };
+                        book: saved?.book && { ...saved.book, cached: true },
+                        closeQuote: saved?.closeQuote && { ...saved.closeQuote, cached: true },
+                        tape: saved?.tape?.tape, tapePrevClose: saved?.tape?.prevClose, tapeAt: saved?.tape?.at, tapeCached: Boolean(saved?.tape) };
                     state.preview = popupOpeningSnapshot(activeQuoteChart);
                     state.series[1] = restoreDetailSeries(activeQuoteChart, 1);
                     detail.setAttribute('aria-label', holding ? 'ETF 行情明细' : '个股行情明细');
@@ -12987,10 +13116,11 @@
                 return next.href;
             }
 
-            function readPublicQuoteScript(urlForName, kind, signal) {
-                const name = '__publicQuote' + Date.now() + '_' + (++publicQuoteScriptId);
+            function readPublicQuoteScript(urlForName, kind, signal, variableName) {
+                const name = variableName || '__publicQuote' + Date.now() + '_' + (++publicQuoteScriptId);
                 return new Promise((resolve, reject) => {
                     const script = document.createElement('script');
+                    if (variableName) script.charset = 'gbk';
                     let settled = false;
                     const finish = (error, payload) => {
                         if (settled) return;
