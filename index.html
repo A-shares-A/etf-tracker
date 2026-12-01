@@ -11344,17 +11344,19 @@
                 if (endpoint.hostname === 'push2.eastmoney.com') alternate.hostname = '82.push2.eastmoney.com';
                 const read = target => requestSignal => fetchJSONWithTimeout(target.href, 3800, requestSignal);
                 const routes = [read(endpoint)];
+                const scripts = [alternate];
                 if (alternate.href !== endpoint.href) {
                     const reserve = new URL(endpoint);
                     reserve.hostname = '17.push2.eastmoney.com';
                     routes.push(read(alternate), requestSignal => fetchJSONWithTimeout(reserve.href, 5500, requestSignal));
+                    if (endpoint.pathname.endsWith('/clist/get')) scripts.push(endpoint, reserve);
                 }
-                routes.push(requestSignal => readPublicQuoteScript(callback => {
-                    const src = new URL(alternate);
+                routes.push(...scripts.map(target => requestSignal => readPublicQuoteScript(callback => {
+                    const src = new URL(target);
                     src.searchParams.set('cb', callback);
                     src.searchParams.set('_', Date.now());
                     return src.href;
-                }, 'callback', requestSignal));
+                }, 'callback', requestSignal)));
                 const key = endpoint.origin + endpoint.pathname;
                 const preferred = popupMarketRoutes.get(key);
                 const order = routes.map((_, index) => index);
@@ -11364,7 +11366,7 @@
                     if (payload?.delayedSource || !usable(payload)) throw new Error('行情源暂未返回有效数据');
                     if (!requestSignal.aborted) popupMarketRoutes.set(key, index);
                     return payload;
-                }), routes.length > 2 ? [0, 220, 360, 580] : [0, 220], signal);
+                }), routes.length > 2 ? [0, 220, 360, 580, 700, 900] : [0, 220], signal);
             }
 
             function rememberPopupDetail(spec, field, data) {
@@ -13146,6 +13148,7 @@
 
             const MARKET_BOARD_CACHE_KEY = 'etf_public_market_boards_v1';
             const marketBoardCacheKeys = new Set(['etf-sector-update-time', 'etf-stock-flow-update-time', 'etf-stock-change-status']);
+            let publishedMarketBoards;
             const marketBoardCache = (() => {
                 try {
                     const cache = JSON.parse(localStorage.getItem(MARKET_BOARD_CACHE_KEY) || '{}') || {};
@@ -13172,12 +13175,13 @@
                 if (!saved?.snapshot || saved.snapshot.source !== '东方财富' || saved.snapshot.delayed || !(saved.at > 0 && saved.at <= Date.now())) return;
                 try {
                     render(saved.snapshot);
-                    state.dataAt = marketBoardStamp(saved.at);
-                    state.capturedAt = saved.at;
+                    state.capturedAt = saved.snapshot.capturedAt || saved.at;
+                    state.dataAt = marketBoardStamp(state.capturedAt);
                     state.partial = Boolean(saved.snapshot.partial);
                     state.date = saved.snapshot.date;
                     state.sourceAt = saved.snapshot.sourceAt;
                     state.source = saved.snapshot.source;
+                    state.published = saved.snapshot.published;
                     state.cached = true;
                 } catch {}
             }
@@ -13193,6 +13197,36 @@
                 return [...new Map(rows.map(row => [String(row[key]), row])).values()];
             }
 
+            function readPublishedBoard(key) {
+                if (!/^https?:$/.test(location.protocol)) return Promise.resolve(null);
+                if (!publishedMarketBoards || Date.now() - publishedMarketBoards.at >= 15000) {
+                    const url = new URL('./market-boards.json', location.href);
+                    publishedMarketBoards = { at: Date.now(), data: fetchJSONWithTimeout(url.href, 2500).catch(() => null) };
+                }
+                return publishedMarketBoards.data.then(payload => {
+                    if (payload?.version !== 1 || payload.source !== '东方财富') return null;
+                    const entry = payload.boards?.[key];
+                    const capturedAt = normalizeQuoteTime(entry?.capturedAt);
+                    if (!capturedAt) return null;
+                    const read = list => {
+                        if (!list?.rows?.length || !Array.isArray(list.rows)) throw new Error('站点快照缺少榜单');
+                        return marketListSummary(list.rows, list.expected);
+                    };
+                    try {
+                        const snapshot = key === 'etf-sector-update-time' ? sectorSnapshot(read(entry.lists?.sectors)) :
+                            combineStockRanks(stockRankSnapshot(read(entry.lists?.up), key === 'etf-stock-flow-update-time', 1),
+                                stockRankSnapshot(read(entry.lists?.down), key === 'etf-stock-flow-update-time', 0));
+                        return { ...snapshot, capturedAt, published: true };
+                    } catch { return null; }
+                });
+            }
+
+            function marketListSummary(rows, expected) {
+                const sourceAt = rows.reduce((latest, row) => Math.max(latest, normalizeQuoteTime(row.f124) || 0), 0);
+                return { rows, expected, partial: rows.length < expected, source: '东方财富', sourceAt,
+                    date: sourceAt ? getChinaDateString(new Date(sourceAt)) : '' };
+            }
+
             async function loadMarketList({ filter, sort, order, fields, limit }) {
                 async function page(number) {
                     const params = new URLSearchParams({
@@ -13200,8 +13234,9 @@
                         fltt: '2', invt: '2', fid: sort, fs: filter, fields: fields + ',f124',
                         ut: 'bd1d9ddb04089700cf9c27f6f7426281'
                     });
-                    const response = await requestMarketJSON('https://push2.eastmoney.com/api/qt/clist/get?' + params,
-                        payload => payload?.rc === 0 && Object.values(payload.data?.diff || {}).some(row => row?.f12));
+                    const url = 'https://push2.eastmoney.com/api/qt/clist/get?' + params;
+                    const response = await requestPopupMarketJSON(url, payload => payload?.rc === 0 &&
+                        marketNumber(payload.data?.total) > 0 && Object.values(payload.data?.diff || {}).some(row => row?.f12));
                     return { total: marketNumber(response.data.total), rows: Object.values(response.data.diff) };
                 }
                 const first = await page(1);
@@ -13212,9 +13247,7 @@
                 const additional = await Promise.allSettled(Array.from({ length: count - 1 }, (_, i) => page(i + 2)));
                 const pages = [first, ...additional.filter(item => item.status === 'fulfilled').map(item => item.value)];
                 const combined = uniqueMarketRows(pages.flatMap(item => item.rows).filter(row => row?.f12), 'f12').slice(0, expected);
-                const sourceAt = combined.reduce((latest, row) => Math.max(latest, normalizeQuoteTime(row.f124) || 0), 0);
-                return { rows: combined, expected, partial: combined.length < expected,
-                    source: '东方财富', sourceAt };
+                return marketListSummary(combined, expected);
             }
 
             function replaceMarketRows(id, html) {
@@ -13238,17 +13271,22 @@
                 state.pending = true;
                 state.attemptedAt = Date.now();
                 if (!state.dataAt && marketBoardCacheKeys.has(key)) restoreMarketBoard(key, render, state);
-                if (state.cached) label.textContent = state.source + ' · 缓存 · ' + state.dataAt + ' · 正在刷新';
+                if (state.cached) label.textContent = state.source + ' · ' + (state.published ? '站点快照' : '缓存') + ' · ' + state.dataAt + ' · 正在刷新';
                 else if (!state.dataAt) label.textContent = '东方财富 · 更新中…';
                 try {
-                    const snapshot = await load();
+                    const published = marketBoardCacheKeys.has(key) && schedule.phase !== 'session' ? readPublishedBoard(key) : null;
+                    let snapshot = await load().catch(() => null);
+                    const fallback = await (published || (!snapshot && marketBoardCacheKeys.has(key) && readPublishedBoard(key)));
+                    if (fallback && (!snapshot || (fallback.sourceAt && fallback.sourceAt >= (snapshot.sourceAt || 0) &&
+                        (!snapshot.sourceAt || fallback.sourceAt > snapshot.sourceAt || snapshot.partial)))) snapshot = fallback;
+                    if (!snapshot) throw new Error('榜单数据不可用');
                     if (snapshot.date && state.date && snapshot.date < state.date) throw new Error('数据源返回较早交易日');
                     if (snapshot.sourceAt && state.sourceAt && snapshot.sourceAt < state.sourceAt) throw new Error('数据源返回较早快照');
                     if (snapshot.partial && state.dataAt && !state.partial && (!snapshot.date || snapshot.date === state.date)) {
                         throw new Error('分页未完整返回');
                     }
                     render(snapshot);
-                    state.capturedAt = Date.now();
+                    state.capturedAt = snapshot.capturedAt || Date.now();
                     state.dataAt = marketBoardCacheKeys.has(key) ? marketBoardStamp(state.capturedAt) : marketClock();
                     state.partial = Boolean(snapshot.partial);
                     state.failed = false;
@@ -13256,14 +13294,16 @@
                     state.date = snapshot.date;
                     state.sourceAt = snapshot.sourceAt;
                     state.source = snapshot.source || '东方财富';
+                    state.published = snapshot.published;
                     saveMarketBoard(key, snapshot);
                     label.textContent = [
-                        snapshot.source || '东方财富', snapshot.sourceAt ? '行情 ' + marketBoardStamp(snapshot.sourceAt) : '获取 ' + state.dataAt,
+                        snapshot.source || '东方财富', snapshot.published ? '站点快照' : '',
+                        snapshot.sourceAt ? '行情 ' + marketBoardStamp(snapshot.sourceAt) : (snapshot.published ? '采集 ' : '获取 ') + state.dataAt,
                         snapshot.partial ? '部分数据' : '', snapshot.delayed ? '延迟行情' : ''
                     ].filter(Boolean).join(' · ');
                 } catch {
                     state.failed = true;
-                    label.textContent = state.dataAt ? ['更新失败', state.source, '保留 ' +
+                    label.textContent = state.dataAt ? ['更新失败', state.source, state.published ? '站点快照' : '', '保留 ' +
                         (state.sourceAt ? marketBoardStamp(state.sourceAt) + ' 行情' : state.dataAt + ' 获取的数据')].filter(Boolean).join(' · ') :
                         '东方财富 · 暂未取得数据';
                     if (!state.dataAt) {
@@ -13277,22 +13317,24 @@
             }
 
             async function fetchSectorData(force = false) {
-                return updateMarketPanel('etf-sector-update-time', force, async () => {
-                    const snapshot = await loadMarketList({
-                        filter: 'm:90+t:2+f:!50', sort: 'f12', order: 1,
-                        fields: 'f3,f8,f12,f14,f62,f104,f105,f128,f136'
-                    });
-                    return { ...snapshot, rows: snapshot.rows.map(row => ({
+                return updateMarketPanel('etf-sector-update-time', force, async () => sectorSnapshot(await loadMarketList({
+                    filter: 'm:90+t:2+f:!50', sort: 'f12', order: 1, fields: 'f3,f8,f12,f14,f62,f104,f105,f128,f136'
+                })), snapshot => {
+                    sectorData = snapshot.rows;
+                    renderSectorMonitor();
+                });
+            }
+
+            function sectorSnapshot(snapshot) {
+                const rows = snapshot.rows.map(row => ({
                         code: String(row.f12), name: String(row.f14 || ''), changePct: marketNumber(row.f3),
                         turnoverRate: Math.max(0, marketNumber(row.f8) || 0),
                         mainNetInflow: marketNumber(row.f62), riseCount: marketNumber(row.f104) || 0,
                         fallCount: marketNumber(row.f105) || 0, leaderName: String(row.f128 || ''),
                         leaderChangePct: marketNumber(row.f136)
-                    })).filter(item => item.name && Number.isFinite(item.changePct)) };
-                }, snapshot => {
-                    sectorData = snapshot.rows;
-                    renderSectorMonitor();
-                });
+                })).filter(item => item.name && Number.isFinite(item.changePct));
+                if (!rows.length) throw new Error('板块榜无有效涨跌幅');
+                return { ...snapshot, rows };
             }
 
             function getSectorSignalScore(item) {
@@ -14896,6 +14938,10 @@
                     filter: STOCK_MARKET_FILTER, sort, order, limit: MARKET_RANK_LIMIT,
                     fields: isFlow ? 'f2,f3,f6,f8,f12,f14,f62,f66,f72,f184' : 'f2,f3,f6,f12,f14'
                 });
+                return stockRankSnapshot(result, isFlow, order);
+            }
+
+            function stockRankSnapshot(result, isFlow, order) {
                 const sign = order === 1 ? 1 : -1;
                 const key = isFlow ? 'mainNetInflow' : 'changePct';
                 return { ...result, rows: result.rows.map(row => ({
@@ -14911,10 +14957,15 @@
                 const [rising, falling] = await Promise.allSettled([getStockRank(sort, 1), getStockRank(sort, 0)]);
                 const up = rising.status === 'fulfilled' ? rising.value : null;
                 const down = falling.status === 'fulfilled' ? falling.value : null;
+                return combineStockRanks(up, down);
+            }
+
+            function combineStockRanks(up, down) {
                 if (!up && !down) throw new Error('两侧榜单均不可用');
+                const sourceAt = (!up || up.sourceAt) && (!down || down.sourceAt) ? Math.max(up?.sourceAt || 0, down?.sourceAt || 0) : 0;
                 return { up: up?.rows, down: down?.rows, partial: !up || !down || up.partial || down.partial,
-                    delayed: up?.delayed || down?.delayed, source: '东方财富',
-                    sourceAt: (!up || up.sourceAt) && (!down || down.sourceAt) ? Math.max(up?.sourceAt || 0, down?.sourceAt || 0) : 0 };
+                    delayed: up?.delayed || down?.delayed, source: '东方财富', sourceAt,
+                    date: sourceAt ? getChinaDateString(new Date(sourceAt)) : '' };
             }
 
             function displayStockRank(id, countID, rows, render) {
