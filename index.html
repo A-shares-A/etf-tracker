@@ -1882,6 +1882,7 @@
             border-radius: 8px;
             font-size: 14px;
         }
+        #etf-edit-adjust-cash, #etf-edit-same-day-sell { width: auto; vertical-align: middle; }
         .etf-inner .modal-box .field input:focus {
             border-color: #1a73e8;
             outline: none;
@@ -2635,9 +2636,9 @@
                 </div>
             </div>
             <nav class="nav-links" aria-label="行情看板导航">
+                <a href="#etf-index-panel">A 股市场</a>
                 <a href="#etf-portfolio">持仓</a>
                 <a href="#etf-watchlist">自选</a>
-                <a href="#etf-index-panel">A 股市场</a>
                 <a href="#etf-global-market">全球行情</a>
                 <a href="#etf-market-events">事件与日历</a>
                 <a href="#etf-ai-strategy-panel">中长线趋势</a>
@@ -5118,15 +5119,24 @@
                     modelProvider: Boolean(aiExternalProviderState.modelProvider) }); }
             });
 
-            function recordFundLedger(type, before, after, reason, details = {}) {
-                const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, timestamp: Date.now(), type,
+            function makeFundLedgerEntry(type, before, after, reason, details) {
+                return { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, timestamp: Date.now(), type,
                     before: Number(before) || 0, after: Number(after) || 0, change: (Number(after) || 0) - (Number(before) || 0), reason, details };
-                fundLedger.push(entry); fundLedger = fundLedger.slice(-500); saveFundLedger();
+            }
+
+            function publishFundLedgerEntry(entry) {
+                const { reason, type, details } = entry;
                 logAIAudit('资金流水', `${reason}：¥${entry.before.toFixed(2)} → ¥${entry.after.toFixed(2)}`, { type, ...details });
                 renderFundLedger();
                 if (['holding_add', 'holding_reduce', 'add_holding', 'cost_adjust', 'holding_delete'].includes(type)) {
                     setTimeout(() => analyzeAndStoreRealOperation(entry), 0);
                 }
+            }
+
+            function recordFundLedger(type, before, after, reason, details = {}) {
+                const entry = makeFundLedgerEntry(type, before, after, reason, details);
+                fundLedger.push(entry); fundLedger = fundLedger.slice(-500); saveFundLedger();
+                publishFundLedgerEntry(entry);
                 return entry;
             }
 
@@ -5550,10 +5560,10 @@
                     .sort((a, b) => a.date.localeCompare(b.date));
             }
 
-            function fetchJSONWithTimeout(url, timeoutMs = 7000) {
+            function fetchJSONWithTimeout(url, timeoutMs = 7000, signal) {
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), timeoutMs);
-                return fetch(url, { cache: 'no-store', signal: controller.signal }).then(response => {
+                return fetch(url, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal }).then(response => {
                     if (!response.ok) throw new Error(`日线请求失败（状态码${response.status}）`);
                     return response.json();
                 }).finally(() => clearTimeout(timer));
@@ -8419,7 +8429,10 @@
                 const records = fundLedger.slice().reverse().slice(0, 50);
                 target.innerHTML = records.length ? records.map(record => {
                     const sign = record.change > 0 ? '+' : '';
-                    return `<div style="padding:5px 0;border-bottom:1px dashed #e5e7eb;">${escapeHTML(record.reason)} · <b class="${record.change >= 0 ? 'up' : 'down'}">${sign}¥${record.change.toFixed(2)}</b> · 余额 ¥${record.after.toFixed(2)}<br><span style="color:#64748b;font-size:11px;">${formatAuditTime(record.timestamp)}</span></div>`;
+                    const trade = record.details || {};
+                    const tradeNote = Number.isFinite(trade.fee) ? ` · 交易费 ¥${trade.fee.toFixed(2)}` +
+                        (Number.isFinite(trade.closePnl) ? ` · 清仓盈亏 ¥${trade.closePnl.toFixed(2)}` : '') : '';
+                    return `<div style="padding:5px 0;border-bottom:1px dashed #e5e7eb;">${escapeHTML(record.reason)} · <b class="${record.change >= 0 ? 'up' : 'down'}">${sign}¥${record.change.toFixed(2)}</b> · 余额 ¥${record.after.toFixed(2)}<br><span style="color:#64748b;font-size:11px;">${formatAuditTime(record.timestamp)}${tradeNote}</span></div>`;
                 }).join('') : '<div class="ai-empty">暂无资金流水。调整可用资金、基金持仓或实盘持仓时会记录在这里。</div>';
             }
 
@@ -8834,6 +8847,44 @@
                 if (!mount) return;
                 mount.innerHTML = `
                     <div class="etf-inner dashboard-stage">
+                        <div class="index-panel" id="etf-index-panel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
+                                <span style="font-size:13px;font-weight:600;color:#1a2332;">📊 主要指数行情 <span style="font-weight:400;font-size:11px;color:#8c9aa8;">（点击查看分时图）</span></span>
+                                <span style="font-size:11px;color:#8c9aa8;" id="etf-index-update-time">--</span>
+                            </div>
+                            <div class="index-grid" id="etf-index-grid"></div><p class="dashboard-note">指数报价及成交额来自东方财富。收盘比较及估算使用公开日线。</p>
+                            <div class="index-footer" id="etf-index-footer">
+                                <div><span class="label" title="上证市场成交额 + 深证市场成交额，不重复叠加创业板、科创50等指数">📊 A股成交额合计</span><span class="number" id="etf-total-turnover">--</span></div>
+                                <div><span class="label" title="盘中：与上一交易日同一交易进度的累计成交额对比；收盘后：与上一个交易日全天成交额对比">📈 同刻较前日放量</span><span class="number" id="etf-volume-increase">--</span></div>
+                                <div><span class="label" title="使用近5个交易日同刻完成曲线、量能均值回归和阶段权重进行稳健预估；悬停数值查看80%区间、样本和置信度">🔮 智能预估全天成交额</span><span class="number" id="etf-estimated-turnover">--</span></div>
+                            </div>
+                            <section class="stock-breadth-strip" id="etf-stock-breadth" aria-labelledby="etf-stock-breadth-title">
+                                <div class="stock-breadth-summary">
+                                    <h3 id="etf-stock-breadth-title">沪深A股涨跌平家数</h3>
+                                    <div class="stock-breadth-grid">
+                                        <div class="stock-breadth-cell" data-breadth="up">上涨<strong id="etf-breadth-up">—</strong><span id="etf-breadth-up-pct">—</span></div>
+                                        <div class="stock-breadth-cell" data-breadth="down">下跌<strong id="etf-breadth-down">—</strong><span id="etf-breadth-down-pct">—</span></div>
+                                        <div class="stock-breadth-cell" data-breadth="flat">平盘<strong id="etf-breadth-flat">—</strong><span id="etf-breadth-flat-pct">—</span></div>
+                                    </div>
+                                    <button class="btn-tool-sm" id="etf-stock-breadth-toggle" type="button" aria-expanded="false" aria-controls="etf-stock-breadth-detail">分时与明细</button>
+                                </div>
+                                <div class="stock-breadth-bar" aria-hidden="true"><span data-breadth="up"></span><span data-breadth="down"></span><span data-breadth="flat"></span></div>
+                                <div id="etf-stock-breadth-detail" hidden>
+                                    <p class="stock-breadth-meta" id="etf-stock-breadth-asof">东方财富 · 等待沪A、深A家数</p>
+                                    <div class="market-panel-actions"><span id="etf-stock-breadth-status" role="status">等待行情</span><button class="btn-tool-sm" type="button" id="etf-stock-breadth-refresh">刷新家数</button></div>
+                                    <div class="stock-breadth-tools">
+                                        <label for="etf-stock-breadth-day">交易日</label><select id="etf-stock-breadth-day"></select>
+                                        <span id="etf-stock-breadth-coverage"></span>
+                                    </div>
+                                    <p class="stock-breadth-meta" id="etf-stock-breadth-chart-note">积累两条盘中记录后显示曲线。</p>
+                                    <div class="stock-breadth-chart" id="etf-stock-breadth-chart" hidden>
+                                        <canvas id="etf-stock-breadth-canvas" role="img" aria-label="上涨、下跌、平盘家数的分时变化"></canvas>
+                                    </div>
+                                    <p class="stock-breadth-meta">北京时间。网页打开即采集，图表可收起。后台标签页受浏览器节流限制，页面关闭时无采集。短缺口用虚线，午休与长缺口留空。<a href="https://quote.eastmoney.com/center/index.html" target="_blank" rel="noopener noreferrer">东方财富</a></p>
+                                </div>
+                            </section>
+                        </div>
+
                         <section class="dashboard-panel portfolio-panel" id="etf-portfolio" aria-labelledby="etf-portfolio-title">
                             <div class="dashboard-panel-head">
                                 <div>
@@ -8904,14 +8955,14 @@
                                         <th scope="col" class="portfolio-num" data-column="position">盈亏（元）</th>
                                         <th scope="col" class="portfolio-num" data-column="position">盈亏率</th>
                                         <th scope="col" class="portfolio-num" data-column="position">当日盈亏</th>
-                                        <th scope="col" class="portfolio-num" data-column="position">持有数量</th>
-                                        <th scope="col" class="portfolio-num" data-column="position">成本价</th>
+                                        <th scope="col" class="portfolio-num" data-column="position">持有 / 可卖（估算）</th>
+                                        <th scope="col" class="portfolio-num" data-column="position">摊薄成本价</th>
                                         <th scope="col" data-column="position">操作</th>
                                     </tr></thead>
                                     <tbody id="etf-tbody"></tbody>
                                 </table>
                             </div>
-                            <p class="portfolio-footnote">点击名称查看行情，点击数值查看计算明细。<span id="etf-history-status">等待读取公开日线</span></p>
+                            <p class="portfolio-footnote">点击名称查看行情，点击数值查看计算明细。可卖按已登记成交估算。<span id="etf-history-status">等待读取公开日线</span></p>
                             <div class="portfolio-settings">
                                 <details class="ai-ledger" style="margin-top:8px;"><summary>资金流水（实盘账本）</summary><div id="etf-fund-ledger" class="ai-strategy-note">暂无资金流水。</div></details>
                                 <details class="dashboard-tools">
@@ -8970,44 +9021,6 @@
                                 </tr></thead><tbody id="etf-watch-body"></tbody></table>
                             </div>
                         </section>
-
-                        <div class="index-panel" id="etf-index-panel">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
-                                <span style="font-size:13px;font-weight:600;color:#1a2332;">📊 主要指数行情 <span style="font-weight:400;font-size:11px;color:#8c9aa8;">（点击查看分时图）</span></span>
-                                <span style="font-size:11px;color:#8c9aa8;" id="etf-index-update-time">--</span>
-                            </div>
-                            <div class="index-grid" id="etf-index-grid"></div><p class="dashboard-note">指数报价及成交额来自东方财富。收盘比较及估算使用公开日线。</p>
-                            <div class="index-footer" id="etf-index-footer">
-                                <div><span class="label" title="上证市场成交额 + 深证市场成交额，不重复叠加创业板、科创50等指数">📊 A股成交额合计</span><span class="number" id="etf-total-turnover">--</span></div>
-                                <div><span class="label" title="盘中：与上一交易日同一交易进度的累计成交额对比；收盘后：与上一个交易日全天成交额对比">📈 同刻较前日放量</span><span class="number" id="etf-volume-increase">--</span></div>
-                                <div><span class="label" title="使用近5个交易日同刻完成曲线、量能均值回归和阶段权重进行稳健预估；悬停数值查看80%区间、样本和置信度">🔮 智能预估全天成交额</span><span class="number" id="etf-estimated-turnover">--</span></div>
-                            </div>
-                            <section class="stock-breadth-strip" id="etf-stock-breadth" aria-labelledby="etf-stock-breadth-title">
-                                <div class="stock-breadth-summary">
-                                    <h3 id="etf-stock-breadth-title">沪深A股涨跌平家数</h3>
-                                    <div class="stock-breadth-grid">
-                                        <div class="stock-breadth-cell" data-breadth="up">上涨<strong id="etf-breadth-up">—</strong><span id="etf-breadth-up-pct">—</span></div>
-                                        <div class="stock-breadth-cell" data-breadth="down">下跌<strong id="etf-breadth-down">—</strong><span id="etf-breadth-down-pct">—</span></div>
-                                        <div class="stock-breadth-cell" data-breadth="flat">平盘<strong id="etf-breadth-flat">—</strong><span id="etf-breadth-flat-pct">—</span></div>
-                                    </div>
-                                    <button class="btn-tool-sm" id="etf-stock-breadth-toggle" type="button" aria-expanded="false" aria-controls="etf-stock-breadth-detail">分时与明细</button>
-                                </div>
-                                <div class="stock-breadth-bar" aria-hidden="true"><span data-breadth="up"></span><span data-breadth="down"></span><span data-breadth="flat"></span></div>
-                                <div id="etf-stock-breadth-detail" hidden>
-                                    <p class="stock-breadth-meta" id="etf-stock-breadth-asof">东方财富 · 等待沪A、深A家数</p>
-                                    <div class="market-panel-actions"><span id="etf-stock-breadth-status" role="status">等待行情</span><button class="btn-tool-sm" type="button" id="etf-stock-breadth-refresh">刷新家数</button></div>
-                                    <div class="stock-breadth-tools">
-                                        <label for="etf-stock-breadth-day">交易日</label><select id="etf-stock-breadth-day"></select>
-                                        <span id="etf-stock-breadth-coverage"></span>
-                                    </div>
-                                    <p class="stock-breadth-meta" id="etf-stock-breadth-chart-note">积累两条盘中记录后显示曲线。</p>
-                                    <div class="stock-breadth-chart" id="etf-stock-breadth-chart" hidden>
-                                        <canvas id="etf-stock-breadth-canvas" role="img" aria-label="上涨、下跌、平盘家数的分时变化"></canvas>
-                                    </div>
-                                    <p class="stock-breadth-meta">北京时间。网页打开即采集，图表可收起。后台标签页受浏览器节流限制，页面关闭时无采集。短缺口用虚线，午休与长缺口留空。<a href="https://quote.eastmoney.com/center/index.html" target="_blank" rel="noopener noreferrer">东方财富</a></p>
-                                </div>
-                            </section>
-                        </div>
 
                         <div class="sector-monitor" id="etf-sector-monitor">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -9451,13 +9464,15 @@
                     <div class="modal-overlay" id="etf-modal">
                         <div class="modal-box">
                             <h3 id="etf-modal-title" style="font-size:18px;font-weight:600;margin-bottom:12px;">加仓</h3>
-                            <div class="field"><label>ETF代码</label><input type="text" id="etf-modal-code" readonly></div>
+                            <div class="field"><label for="etf-modal-code">ETF / A 股代码</label><input type="text" id="etf-modal-code" readonly></div>
                             <div class="field"><label>名称</label><input type="text" id="etf-modal-name" readonly></div>
                             <div class="field" id="etf-modal-price-field">
-                                <label id="etf-modal-price-label">加仓价格 (默认当前价)</label>
+                                <label id="etf-modal-price-label" for="etf-modal-price">实际成交价</label>
                                 <input type="number" id="etf-modal-price" step="0.0001" placeholder="输入价格">
                             </div>
                             <div class="field"><label for="etf-modal-shares">数量（份 / 股）</label><input type="number" id="etf-modal-shares" step="1" min="1" placeholder="输入数量"><div class="hint" id="etf-modal-hint"></div></div>
+                            <div class="field"><label for="etf-modal-fee">交易费合计（元）</label><input type="number" id="etf-modal-fee" min="0" step="0.01" placeholder="按交割单填写，留空按零"></div>
+                            <div class="hint" id="etf-modal-preview" aria-live="polite"></div>
                             <div class="modal-actions">
                                 <button class="btn-cancel" id="etf-modal-cancel">取消</button>
                                 <button class="btn-confirm" id="etf-modal-confirm">确认</button>
@@ -9470,7 +9485,8 @@
                             <h3 style="font-size:18px;font-weight:600;margin-bottom:12px;">登记持仓</h3>
                             <div class="field"><label for="etf-add-code">ETF代码 / A股代码 <span style="color:#ef4444;">*</span></label><input type="text" id="etf-add-code" maxlength="6" inputmode="numeric" placeholder="例如 510300、600519"></div>
                             <div class="field"><label>名称 <span style="color:#8c9aa8;font-weight:400;">(可选)</span></label><input type="text" id="etf-add-name" placeholder="留空自动获取"></div>
-                            <div class="field"><label>成本价 <span style="color:#ef4444;">*</span></label><input type="number" id="etf-add-cost" step="0.0001" placeholder="例如 1.234"></div>
+                            <div class="field"><label for="etf-add-cost">买入成交价 <span style="color:#ef4444;">*</span></label><input type="number" id="etf-add-cost" step="0.0001" placeholder="例如 1.234"></div>
+                            <div class="field"><label for="etf-add-fee">交易费合计（元）</label><input type="number" id="etf-add-fee" min="0" step="0.01" placeholder="按交割单填写，留空按零"></div>
                             <div class="field"><label for="etf-add-shares">持有数量（份 / 股） <span style="color:#ef4444;">*</span></label><input type="number" id="etf-add-shares" step="1" min="1" placeholder="例如 1000"></div>
                             <div class="field" style="font-size:13px;color:#475569;background:#f0f7ff;padding:8px 12px;border-radius:8px;" id="etf-add-preview">💰 本次需投入：--  可用资金：--</div>
                             <div class="modal-actions">
@@ -9486,17 +9502,18 @@
                             <div class="field"><label for="etf-edit-code">ETF代码 / A股代码</label><input type="text" id="etf-edit-code" readonly></div>
                             <div class="field"><label>当前值</label><input type="text" id="etf-edit-current" readonly></div>
                             <div id="etf-edit-shares-fields">
-                                <div class="field"><label>交易价格（默认当前市价）</label><input type="number" id="etf-edit-price" step="0.0001" placeholder="自动填充市价"></div>
+                                <div class="field"><label for="etf-edit-price">实际成交价</label><input type="number" id="etf-edit-price" step="0.0001" placeholder="自动填充市价"></div>
                                 <div class="field"><label>新持有数量</label><input type="number" id="etf-edit-new-shares" step="1" min="0" placeholder="输入新数量"></div>
-                                <div class="hint" id="etf-edit-shares-hint">资金变动预览：--</div>
+                                <div class="field"><label for="etf-edit-fee">交易费合计（元）</label><input type="number" id="etf-edit-fee" min="0" step="0.01" placeholder="按交割单填写，留空按零"></div>
+                                <div class="hint" id="etf-edit-shares-hint" aria-live="polite"></div>
                             </div>
                             <div id="etf-edit-cost-fields" style="display:none;">
-                                <div class="field"><label>新成本价</label><input type="number" id="etf-edit-new-cost" step="0.0001" min="0" placeholder="输入新成本"></div>
+                                <div class="field"><label for="etf-edit-cost-mode">校准口径</label><select id="etf-edit-cost-mode"><option value="total">持仓净成本（元）</option><option value="unit">每份 / 股成本价</option></select></div>
+                                <div class="field"><label for="etf-edit-new-cost">校准值</label><input type="number" id="etf-edit-new-cost" step="0.01" placeholder="支持负数"><div class="hint">净成本可用券商持仓市值减去持仓盈亏。</div></div>
                                 <div class="field" style="display:flex;align-items:center;gap:10px;">
-                                    <label style="margin:0;">调整可用资金</label>
-                                    <input type="checkbox" id="etf-edit-adjust-cash" checked>
-                                    <span style="font-size:12px;color:#8c9aa8;">（差额 = (新成本-旧成本)×数量）</span>
+                                    <input type="checkbox" id="etf-edit-adjust-cash"><label for="etf-edit-adjust-cash" style="margin:0;">同时按成本差额调整可用资金</label>
                                 </div>
+                                <div class="field" id="etf-edit-settlement" hidden><label><input type="checkbox" id="etf-edit-same-day-sell"> 此 ETF 支持当日回转（T+0）</label></div>
                                 <div class="hint" id="etf-edit-cost-hint">资金变动预览：--</div>
                             </div>
                             <div class="modal-actions">
@@ -9579,7 +9596,7 @@
                             <section id="etf-quote-detail" hidden aria-label="ETF 行情详情">
                                 <div class="etf-quote-summary">
                                     <div class="etf-detail-hero">
-                                        <span class="etf-detail-caption">最新成交价</span>
+                                        <span class="etf-detail-caption" id="etf-detail-caption">最新成交价</span>
                                         <strong id="etf-detail-price">—</strong>
                                         <div id="etf-detail-move">—</div>
                                         <small id="etf-detail-time"></small>
@@ -9706,24 +9723,14 @@
                 startETFAutoRefresh();
                 if (etfRealFloatState.visible) startETFRealFloatRefresh();
 
-                const addCode = document.getElementById('etf-add-code');
-                const addCost = document.getElementById('etf-add-cost');
-                const addShares = document.getElementById('etf-add-shares');
-                const preview = document.getElementById('etf-add-preview');
-                const updatePreview = () => {
-                    const cost = parseFloat(addCost?.value) || 0;
-                    const shares = parseInt(addShares?.value) || 0;
-                    const total = cost * shares;
-                    if (preview) {
-                        preview.textContent = `💰 本次需投入：¥${total.toFixed(2)}  可用资金：¥${availableCash.toFixed(2)}` +
-                            (total > availableCash ? '  ⚠️ 资金不足！' : '');
-                        preview.style.color = total > availableCash ? '#ef4444' : '#475569';
-                    }
+                const addBuyPreview = () => {
+                    const shares = tradeInput(document.getElementById('etf-add-shares'));
+                    const trade = tradeFromFields({ shares: 0, cost: 0 }, shares, 'etf-add-cost', 'etf-add-fee');
+                    document.getElementById('etf-add-preview').textContent = tradePreview(trade);
                 };
-                addCost?.addEventListener('input', updatePreview);
-                addShares?.addEventListener('input', updatePreview);
-                addCode?.addEventListener('input', updatePreview);
-                setTimeout(updatePreview, 100);
+                for (const id of ['etf-add-cost', 'etf-add-shares', 'etf-add-fee']) {
+                    document.getElementById(id).addEventListener('input', addBuyPreview);
+                }
             }
 
             function updateAccountUI() {
@@ -9791,42 +9798,137 @@
                 try { localStorage.setItem(ETF_REAL_FLOAT_STATE_KEY, JSON.stringify(etfRealFloatState)); } catch (e) {}
             }
 
-            function buildETFTodayTradeAdjustments() {
-                const today = getChinaDateString();
-                const adjustments = new Map();
-                (Array.isArray(fundLedger) ? fundLedger : []).forEach(entry => {
-                    const timestamp = Number(entry.timestamp);
-                    const details = entry.details || {};
-                    const code = String(details.code || '').trim();
-                    const type = String(entry.type || '');
-                    const shares = Math.abs(Number(details.shares) || 0);
-                    const price = Number(details.price) || 0;
-                    if (!timestamp || getChinaDateString(new Date(timestamp)) !== today || !/^\d{6}$/.test(code) || shares <= 0 || price <= 0) return;
-                    if (!['holding_add', 'add_holding', 'holding_reduce'].includes(type)) return;
-                    const current = adjustments.get(code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
-                    if (type === 'holding_reduce') {
-                        current.sellShares += shares;
-                        current.sellAmount += shares * price;
-                    } else {
-                        current.buyShares += shares;
-                        current.buyAmount += shares * price;
-                    }
-                    adjustments.set(code, current);
-                });
-                return adjustments;
+            function holdingMoneyCents(amount) {
+                const scaled = Math.abs(amount) * 100;
+                return Math.sign(amount) * Math.round(scaled * (1 + Number.EPSILON));
             }
 
-            function calculateETFAdjustedDayPnl(item, quote, adjustments) {
-                const code = String(item?.code || '');
+            function holdingBasisCents(item) {
+                if (!(item.shares > 0)) return 0;
+                return Number.isSafeInteger(item.basisCents) ? item.basisCents : holdingMoneyCents(item.shares * item.cost);
+            }
+
+            function calculateHoldingTrade(item, delta, price, fee, cash) {
+                if (!Number.isSafeInteger(delta) || delta === 0) return { error: '请输入有效的整数成交数量。' };
+                const shares = Number(item.shares) + delta;
+                if (!Number.isSafeInteger(shares) || shares < 0) return { error: `减仓数量不能超过当前持仓 ${item.shares}。` };
+                if (!Number.isFinite(price) || price <= 0) return { error: '请输入实际成交价。' };
+                if (!Number.isFinite(fee) || fee < 0) return { error: '交易费须为大于或等于零的金额。' };
+                const grossCents = holdingMoneyCents(Math.abs(delta) * price);
+                const feeCents = holdingMoneyCents(fee);
+                const beforeBasis = holdingBasisCents(item);
+                const cashChange = (delta > 0 ? -grossCents : grossCents) - feeCents;
+                const cashCents = holdingMoneyCents(cash) + cashChange;
+                const afterBasis = beforeBasis - cashChange;
+                if (![grossCents, feeCents, cashCents, beforeBasis, afterBasis].every(Number.isSafeInteger) || grossCents <= 0) {
+                    return { error: '成交金额或费用超出账本可记录范围。' };
+                }
+                const basisCents = shares > 0 ? afterBasis : 0;
+                const cost = shares > 0 ? basisCents / 100 / shares : 0;
+                return { shares, basisCents, cost, cashAfter: cashCents / 100, cashChange,
+                    error: cashCents < 0 ? `可用资金不足，实扣 ¥${(-cashChange / 100).toFixed(2)}。` : '',
+                    details: { code: item.code, shares: Math.abs(delta), price, fee: feeCents / 100, grossAmount: grossCents / 100,
+                        netCashChange: cashChange / 100, sharesBefore: Number(item.shares), sharesAfter: shares,
+                        costBefore: beforeBasis / 100, costAfter: basisCents / 100,
+                        ...(shares === 0 ? { closePnl: -afterBasis / 100 } : {}) } };
+            }
+
+            function tradePreview(trade) {
+                if (!trade.details) return trade.error;
+                const cashLabel = trade.cashChange > 0 ? '实收' : '实扣';
+                const position = trade.shares > 0 ? `交易后 ${trade.shares} 份 / 股 · 摊薄成本 ¥${trade.cost.toFixed(4)}` :
+                    `清仓 · 本轮盈亏 ¥${trade.details.closePnl.toFixed(2)}`;
+                return `${cashLabel} ¥${(Math.abs(trade.cashChange) / 100).toFixed(2)} · ${position} · 交易费 ¥${trade.details.fee.toFixed(2)}` +
+                    (trade.error ? ' · ' + trade.error : ` · 剩余可用 ¥${trade.cashAfter.toFixed(2)}`);
+            }
+
+            function commitHoldingBook(nextItem, cashAfter, type, reason, details) {
+                const index = holdings.findIndex(item => item.code === nextItem.code);
+                const nextHoldings = holdings.slice();
+                if (index < 0) nextHoldings.push(nextItem);
+                else nextHoldings[index] = nextItem;
+                const entry = makeFundLedgerEntry(type, availableCash, cashAfter, reason, details);
+                const nextLedger = [...fundLedger, entry].slice(-500);
+                const writes = [[STORAGE_KEY, JSON.stringify(nextHoldings)], [CASH_KEY, String(cashAfter)], [FUND_LEDGER_KEY, JSON.stringify(nextLedger)]];
+                const written = [];
+                try {
+                    for (const [key, value] of writes) {
+                        const original = localStorage.getItem(key);
+                        localStorage.setItem(key, value);
+                        written.push([key, original]);
+                    }
+                } catch {
+                    for (const [key, original] of written.reverse()) {
+                        try { if (original === null) localStorage.removeItem(key); else localStorage.setItem(key, original); }
+                        catch { /* Preserve the current in-memory book on a storage failure. */ }
+                    }
+                    showETFToast('账本保存失败，请检查浏览器存储后重试。');
+                    return false;
+                }
+                holdings = nextHoldings;
+                availableCash = cashAfter;
+                fundLedger = nextLedger;
+                publishFundLedgerEntry(entry);
+                return true;
+            }
+
+            function commitHoldingTrade(item, trade, type, reason) {
+                if (trade.error) { showETFToast(trade.error); return false; }
+                return commitHoldingBook({ ...item, shares: trade.shares, cost: trade.cost, basisCents: trade.basisCents },
+                    trade.cashAfter, type, reason, { ...trade.details, name: item.name });
+            }
+
+            function holdingDayFlows(records, today, dateKey) {
+                const result = new Map();
+                const seen = new Set();
+                for (const entry of Array.isArray(records) ? records : []) {
+                    if (entry?.id && seen.has(entry.id)) continue;
+                    if (entry?.id) seen.add(entry.id);
+                    const { code, shares: rawShares, price, grossAmount, fee } = entry?.details || {};
+                    const shares = Math.abs(Number(rawShares) || 0);
+                    const timestamp = Number(entry?.timestamp || 0);
+                    const sell = entry?.type === 'holding_reduce';
+                    if (!sell && !['holding_add', 'add_holding'].includes(entry?.type)) continue;
+                    if (!timestamp || dateKey(timestamp) !== today || !/^\d{6}$/.test(code) || !(shares > 0 && Number(price) > 0)) continue;
+                    const gross = typeof grossAmount === 'number' && Number.isFinite(grossAmount) && grossAmount >= 0 ? grossAmount : shares * Number(price);
+                    const fees = Number.isFinite(Number(fee)) && Number(fee) >= 0 ? Number(fee) : 0;
+                    const flow = result.get(code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0, fees: 0 };
+                    if (sell) {
+                        flow.sellShares += shares;
+                        flow.sellAmount += holdingMoneyCents(gross - fees) / 100;
+                    } else {
+                        flow.buyShares += shares;
+                        flow.buyAmount += holdingMoneyCents(gross + fees) / 100;
+                    }
+                    flow.fees += fees;
+                    result.set(code, flow);
+                }
+                return result;
+            }
+
+            function holdingDayPnl(item, quote, adjustments) {
                 const shares = Number(item?.shares) || 0;
                 const price = Number(quote?.price) || 0;
                 const prevClose = Number(quote?.prevClose) || 0;
-                if (price <= 0 || prevClose <= 0) return { dayPnl: null, openingValue: 0 };
-                const trade = adjustments?.get(code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
+                const trade = adjustments?.get(String(item?.code || '')) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
                 const startShares = Math.max(0, shares - trade.buyShares + trade.sellShares);
-                const openingValue = startShares * prevClose;
-                const dayPnl = shares * price + trade.sellAmount - trade.buyAmount - openingValue;
-                return { dayPnl, openingValue };
+                if ((shares > 0 && price <= 0) || (startShares > 0 && prevClose <= 0)) return { dayPnl: null, openingValue: 0 };
+                const opening = holdingMoneyCents(startShares * prevClose);
+                const day = holdingMoneyCents(shares * price) + holdingMoneyCents(trade.sellAmount) - holdingMoneyCents(trade.buyAmount) - opening;
+                return { dayPnl: day / 100, openingValue: opening / 100 };
+            }
+
+            function estimatedSellableShares(item, flows) {
+                if (item.sameDaySell === true) return Number(item.shares);
+                return Math.max(0, Number(item.shares) - (flows.get(item.code)?.buyShares || 0));
+            }
+
+            function buildETFTodayTradeAdjustments() {
+                return holdingDayFlows(fundLedger, getChinaDateString(), at => getChinaDateString(new Date(at)));
+            }
+
+            function calculateETFAdjustedDayPnl(item, quote, adjustments) {
+                return holdingDayPnl(item, quote, adjustments);
             }
 
             function getETFRealFloatItems(includeZero = false) {
@@ -10074,37 +10176,11 @@
                     };
                     const getVisibleItems = () => getItems().filter(item => Number(item.shares) > 0);
                     const getTodayAdjustments = () => {
-                        const map = new Map();
-                        const today = chinaDateKey();
-                        try {
-                            const records = JSON.parse(localStorage.getItem(ledgerKey) || '[]');
-                            if (!Array.isArray(records)) return map;
-                            records.forEach(entry => {
-                                const details = entry && entry.details || {};
-                                const code = String(details.code || '');
-                                const type = String(entry && entry.type || '');
-                                const shares = Math.abs(Number(details.shares) || 0);
-                                const price = Number(details.price) || 0;
-                                const timestamp = Number(entry && entry.timestamp || 0);
-                                if (!timestamp || chinaDateKey(timestamp) !== today || !/^\d{6}$/.test(code) || shares <= 0 || price <= 0) return;
-                                if (!['holding_add', 'add_holding', 'holding_reduce'].includes(type)) return;
-                                const current = map.get(code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
-                                if (type === 'holding_reduce') { current.sellShares += shares; current.sellAmount += shares * price; }
-                                else { current.buyShares += shares; current.buyAmount += shares * price; }
-                                map.set(code, current);
-                            });
-                        } catch (e) {}
-                        return map;
+                        try { return holdingDayFlows(JSON.parse(localStorage.getItem(ledgerKey) || '[]'), chinaDateKey(), chinaDateKey); }
+                        catch { return new Map(); }
                     };
-                    const calcDayPnl = (item, quote, adjustments) => {
-                        const priceValue = Number(quote.price);
-                        const prevCloseValue = Number(quote.prevClose);
-                        if (!(priceValue > 0 && prevCloseValue > 0)) return NaN;
-                        const trade = adjustments.get(item.code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
-                        const startShares = Math.max(0, (Number(item.shares) || 0) - trade.buyShares + trade.sellShares);
-                        return (Number(item.shares) || 0) * priceValue + trade.sellAmount - trade.buyAmount - startShares * prevCloseValue;
-                    };
-                    
+                    const calcDayPnl = (item, quote, adjustments) => holdingDayPnl(item, quote, adjustments).dayPnl;
+
                     const render = (quotes = new Map()) => {
                         const rows = document.getElementById('rows');
                         const summary = document.getElementById('summary');
@@ -10180,7 +10256,8 @@
                 };
                 const script = doc.createElement('script');
                 const quoteFunctions = [fetchEastmoneyQuotes, requestMarketJSON, fetchJSONWithTimeout, readPublicQuoteScript,
-                    marketNumber, normalizeQuoteTime, getEastmoneySecId, isBeijingStockCode, marketClock, preferIncomingQuote];
+                    marketNumber, normalizeQuoteTime, getEastmoneySecId, isBeijingStockCode, marketClock, preferIncomingQuote,
+                    holdingMoneyCents, holdingDayFlows, holdingDayPnl];
                 script.textContent = `let publicQuoteScriptId = 0;\n${quoteFunctions.map(fn => fn.toString()).join('\n')}\n` +
                     `(${runner.toString()})(${JSON.stringify(initialItems)},${JSON.stringify(STORAGE_KEY)},${JSON.stringify(FUND_LEDGER_KEY)});`;
                 doc.body.appendChild(script);
@@ -10254,9 +10331,13 @@
                             code: String(item.code || '').trim(),
                             shares: Math.floor(Number(item.shares)),
                             cost: Number(item.cost),
+                            ...(Number.isSafeInteger(item.basisCents) ? { basisCents: item.basisCents } : {}),
+                            sameDaySell: item.sameDaySell === true,
                             name: String(item.name || '').slice(0, 60)
-                        })).filter(item => /^\d{6}$/.test(item.code) && Number.isFinite(item.shares) && item.shares >= 0 &&
-                            Number.isFinite(item.cost) && item.cost >= 0);
+                        })).filter(item => /^\d{6}$/.test(item.code) && Number.isSafeInteger(item.shares) && item.shares >= 0 &&
+                            Number.isFinite(item.cost)).map(item => ({ ...item,
+                            cost: item.shares > 0 ? holdingBasisCents(item) / 100 / item.shares : 0,
+                            sameDaySell: portfolioInstrumentType(item.code) === 'etf' && item.sameDaySell }));
                         if (Array.isArray(data.holdings)) {
                             if (mode === 'overwrite') holdings = cleanedHoldings;
                             else {
@@ -10449,6 +10530,9 @@
 
                 document.getElementById('etf-modal-cancel').addEventListener('click', closeETFModal);
                 document.getElementById('etf-modal-confirm').addEventListener('click', confirmETFTrade);
+                for (const id of ['etf-modal-price', 'etf-modal-shares', 'etf-modal-fee']) {
+                    document.getElementById(id).addEventListener('input', updateETFTradePreview);
+                }
                 document.getElementById('etf-modal').addEventListener('click', function(e) { if (e.target === this) closeETFModal
                     () });
 
@@ -10462,41 +10546,17 @@
                 document.getElementById('etf-add-confirm').addEventListener('click', function() {
                     const code = document.getElementById('etf-add-code').value.trim();
                     const name = document.getElementById('etf-add-name').value.trim().slice(0, 60);
-                    const cost = parseFloat(document.getElementById('etf-add-cost').value);
-                    const shares = parseInt(document.getElementById('etf-add-shares').value);
-                    if (!portfolioInstrumentType(code)) { showETFToast('请输入6位 ETF 或 A 股代码，例如 510300 或 600519'); return; }
-                    if (isNaN(cost) || cost <= 0) { showETFToast('⚠️ 请输入有效的成本价'); return; }
-                    if (isNaN(shares) || shares <= 0) { showETFToast('请输入有效的持有数量'); return; }
+                    const shares = tradeInput(document.getElementById('etf-add-shares'));
+                    if (!portfolioInstrumentType(code)) { showETFToast('请输入 6 位 ETF 或 A 股代码。'); return; }
                     const existing = holdings.find(item => item.code === code);
-                    if (existing && Number(existing.shares) > 0) {
-                        showETFToast('该标的已有持仓，可在持仓表加仓');
-                        return;
-                    }
-
-                    const totalCost = cost * shares;
-                    if (totalCost > availableCash) {
-                        showETFToast('⚠️ 可用资金不足！需要 ¥' + totalCost.toFixed(2) + '，当前可用 ¥' + availableCash.toFixed(
-                            2));
-                        return;
-                    }
-                    const cashBefore = availableCash;
-                    availableCash -= totalCost;
-                    saveCash(availableCash);
-
-                    let displayName = name;
-                    if (!displayName && latestDataMap[code]) {
-                        displayName = latestDataMap[code].name || code;
-                    }
-                    if (!displayName) displayName = code;
-                    if (existing) Object.assign(existing, { shares, cost, name: displayName });
-                    else holdings.push({ code, shares, cost, name: displayName });
-                    saveHoldings(holdings);
-                    recordFundLedger('add_holding', cashBefore, availableCash, `新增持仓 ${code}`, {
-                        code, name: displayName, shares, price: cost
-                    });
+                    if (existing?.shares > 0) { showETFToast('该标的已有持仓，可在持仓表加仓。'); return; }
+                    const displayName = name || latestDataMap[code]?.name || code;
+                    const item = { ...existing, code, shares: 0, cost: 0, name: displayName };
+                    const trade = tradeFromFields(item, shares, 'etf-add-cost', 'etf-add-fee');
+                    if (!commitHoldingTrade(item, trade, 'add_holding', `新增持仓 ${code}`)) return;
                     document.getElementById('etf-add-modal').classList.remove('active');
                     renderETFTable(latestDataMap);
-                    showETFToast(`已登记 ${displayName} (${code})，花费 ¥${totalCost.toFixed(2)}，剩余可用 ¥${availableCash.toFixed(2)}`);
+                    showETFToast(tradePreview(trade));
                     requestPortfolioQuoteUpdate();
                 });
 
@@ -11256,9 +11316,118 @@
                 return Number.isFinite(value) && value > 0 ? value.toFixed(digits) : '—';
             }
 
+            const popupDetailCache = new Map();
+            const popupMarketRoutes = new Map();
+
+            function racePopupReads(readers, delays, signal) {
+                const controller = new AbortController();
+                const requestSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+                const attempts = readers.map((read, index) => new Promise((resolve, reject) => {
+                    const stop = () => { clearTimeout(timer); reject(requestSignal.reason); };
+                    const timer = setTimeout(() => {
+                        requestSignal.removeEventListener('abort', stop);
+                        Promise.resolve().then(() => read(requestSignal)).then(resolve, reject);
+                    }, delays[index]);
+                    if (requestSignal.aborted) stop();
+                    else requestSignal.addEventListener('abort', stop, { once: true });
+                }));
+                return Promise.any(attempts).finally(() => controller.abort());
+            }
+
+            function requestPopupMarketJSON(url, usable, signal) {
+                const endpoint = new URL(url);
+                const alternate = new URL(url);
+                if (endpoint.hostname === 'push2.eastmoney.com') alternate.hostname = '82.push2.eastmoney.com';
+                const read = target => requestSignal => fetchJSONWithTimeout(target.href, 3800, requestSignal);
+                const routes = [read(endpoint)];
+                if (alternate.href !== endpoint.href) {
+                    const reserve = new URL(endpoint);
+                    reserve.hostname = '17.push2.eastmoney.com';
+                    routes.push(read(alternate), requestSignal => fetchJSONWithTimeout(reserve.href, 5500, requestSignal));
+                }
+                routes.push(requestSignal => readPublicQuoteScript(callback => {
+                    const src = new URL(alternate);
+                    src.searchParams.set('cb', callback);
+                    src.searchParams.set('_', Date.now());
+                    return src.href;
+                }, 'callback', requestSignal));
+                const key = endpoint.origin + endpoint.pathname;
+                const preferred = popupMarketRoutes.get(key);
+                const order = routes.map((_, index) => index);
+                if (preferred > 0) order.unshift(...order.splice(preferred, 1));
+                return racePopupReads(order.map(index => async requestSignal => {
+                    const payload = await routes[index](requestSignal);
+                    if (payload?.delayedSource || !usable(payload)) throw new Error('行情源暂未返回有效数据');
+                    if (!requestSignal.aborted) popupMarketRoutes.set(key, index);
+                    return payload;
+                }), routes.length > 2 ? [0, 220, 360, 580] : [0, 220], signal);
+            }
+
+            function rememberPopupDetail(spec, field, data) {
+                const previous = popupDetailCache.get(spec.id);
+                popupDetailCache.delete(spec.id);
+                popupDetailCache.set(spec.id, { ...previous, [field]: data });
+                if (popupDetailCache.size > 32) popupDetailCache.delete(popupDetailCache.keys().next().value);
+            }
+
+            function popupPriceSnapshot(row, label = '') {
+                if (!(row?.price > 0)) return null;
+                const price = row.price;
+                const prev = row.prev ?? row.prevClose;
+                return { ...row, source: row.source || '东方财富', previewLabel: label,
+                    time: row.time ?? row.quoteAt ?? row.at, prev,
+                    pct: row.pct ?? row.changePct ?? row.change, lots: row.lots ?? row.volume,
+                    delta: Number.isFinite(row.delta) ? row.delta : prev > 0 ? price - prev : NaN };
+            }
+
+            function popupOpeningSnapshot(spec) {
+                const row = spec.parentSector?.sector.rows.find(item => item.id === spec.id);
+                const code = spec.etfDetail.code;
+                const domestic = spec.etfDetail.market === 'CN' && (getEastmoneySecId(code) === spec.id ? latestDataMap[code] : null);
+                const fund = activeFundHoldings?.instruments.find(item => item?.id === spec.id);
+                const fundQuote = activeFundHoldings?.quotes.get(fund?.ticker);
+                const lists = spec.etfDetail.market === 'CN' ? Object.values(marketBoardCache).flatMap(item => {
+                    const data = item?.snapshot;
+                    if (data?.source !== '东方财富') return [];
+                    const match = [data.up, data.down].flatMap(rows => rows || []).find(item => item.code === code);
+                    return match ? [popupPriceSnapshot({ ...match, turnover: match.turnoverRate }, '榜单快照')] : [];
+                }) : [];
+                return [popupPriceSnapshot(domestic, domestic?.quoteCached ? '缓存报价' : '列表报价'),
+                    popupPriceSnapshot(row, '板块报价'), popupPriceSnapshot(fundQuote, '列表报价'), ...lists]
+                    .filter(Boolean).sort((a, b) => (b.time || 0) - (a.time || 0))[0];
+            }
+
+            function popupCurrentQuote(detail) {
+                const full = detail.quote;
+                const preview = detail.preview;
+                if (full && (!preview || (full.time || 0) >= (preview.time || 0))) return full;
+                if (!full || !preview || !full.time || !preview.time || getChinaDateString(new Date(full.time)) !== getChinaDateString(new Date(preview.time))) {
+                    return preview || full;
+                }
+                // The headline uses the newer quote; only fill descriptive fields missing from it.
+                const result = { ...preview };
+                for (const key of ['prev','open','high','low','lots','amount','average','ratio','turnover','amplitude','upLimit','downLimit',
+                    'high52','low52','marketCap','floatCap','pe','pb','shares','nav']) {
+                    if (!Number.isFinite(result[key])) result[key] = full[key];
+                }
+                return result;
+            }
+
+            function popupMinuteSnapshot(detail) {
+                const entry = detail.series[1];
+                const last = entry?.points.at(-1);
+                const time = last && chartPointTime(last);
+                if (!(last?.close > 0) || !time) return null;
+                const prev = entry.previousClose;
+                return { price: last.close, average: last.average, prev, time, source: entry.source, previewLabel: '分时末价',
+                    cached: Boolean(entry.cached), delta: prev > 0 ? last.close - prev : NaN,
+                    pct: prev > 0 ? (last.close / prev - 1) * 100 : NaN };
+            }
+
             function renderEtfDetailQuote(spec) {
                 const detail = spec.etfDetail;
-                const { received, ...quote } = detail.quote || {};
+                const { received, ...quote } = detail.quote || detail.preview || popupMinuteSnapshot(detail) || {};
+                const book = detail.quote;
                 const metrics = detail.stockMetrics;
                 if (metrics && (!quote.time || getChinaDateString(new Date(metrics.time)) === getChinaDateString(new Date(quote.time)))) {
                     for (const key of ['turnover', 'pe', 'pb', 'amplitude']) {
@@ -11278,11 +11447,13 @@
                 const recent = quote.time && Date.now() - quote.time < 18000;
                 const timeText = [
                     quote.source ? '来源 ' + quote.source : '', opened ? '交易时段' : '非交易时段', timestamp ? '报价 ' + timestamp + '（北京）' : '等待报价',
-                    opened && quote.time && !recent ? '报价时间较早' : '', detail.channels.quote?.failed ? '刷新失败' : ''
+                    quote.cached ? '上次可用报价' : '', opened && quote.time && !recent ? '报价时间较早' : '',
+                    quote.previewLabel && quote.previewLabel !== '分时末价' ? quote.previewLabel : '', detail.channels.quote?.failed ? '盘口刷新失败' : ''
                 ].filter(Boolean).join(' · ');
-                const quoteDisplay = JSON.stringify([quote, fund, timeText]);
+                const quoteDisplay = JSON.stringify([quote, fund, timeText, book?.time, book?.bids, book?.asks, book?.cached]);
                 if (detail.quoteDisplay === quoteDisplay) return;
                 detail.quoteDisplay = quoteDisplay;
+                document.getElementById('etf-detail-caption').textContent = quote.previewLabel === '分时末价' ? '分时末价' : '最新成交价';
                 const price = document.getElementById('etf-detail-price');
                 const move = document.getElementById('etf-detail-move');
                 price.className = move.className = globalValueClass(quote.pct);
@@ -11335,12 +11506,13 @@
                     ['市盈率（动）', ratioText(quote.pe)], ['市净率', ratioText(quote.pb)],
                     ['振幅', Number.isFinite(quote.amplitude) ? quote.amplitude.toFixed(2) + '%' : '—']
                 ]);
-                const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && quote.prev > 0 ? cell.price - quote.prev : NaN)}">${priceText(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
-                document.getElementById('etf-detail-book-source').textContent = quote.source ? '· ' + quote.source : '';
-                document.getElementById('etf-detail-order-book').innerHTML = !isETF && !quote.asks && !quote.bids ?
-                    '<tr><td colspan="3">公开源暂未返回五档委托</td></tr>' :
-                    ETF_DETAIL_BOOK_LEVELS.slice().reverse().map(number => levelRow('卖', number, quote.asks?.[number - 1])).join('') +
-                    ETF_DETAIL_BOOK_LEVELS.map(number => levelRow('买', number, quote.bids?.[number - 1])).join('');
+                const levelRow = (side, number, cell) => `<tr><td>${side}${number}</td><td class="${globalValueClass(cell?.price > 0 && book?.prev > 0 ? cell.price - book.prev : NaN)}">${priceText(cell?.price)}</td><td>${etfDetailSize(cell?.lots)}</td></tr>`;
+                document.getElementById('etf-detail-book-source').textContent = [book?.source,
+                    book?.time && marketClock(book.time), book?.cached && '上次可用盘口'].filter(Boolean).join(' · ');
+                document.getElementById('etf-detail-order-book').innerHTML = !book?.asks && !book?.bids ?
+                    `<tr><td colspan="3">${book || detail.channels.quote?.failed ? '暂未返回五档委托' : '正在读取五档盘口…'}</td></tr>` :
+                    ETF_DETAIL_BOOK_LEVELS.slice().reverse().map(number => levelRow('卖', number, book.asks?.[number - 1])).join('') +
+                    ETF_DETAIL_BOOK_LEVELS.map(number => levelRow('买', number, book.bids?.[number - 1])).join('');
                 renderEtfDetailTape(spec);
             }
 
@@ -11352,7 +11524,7 @@
                     '<tr><td colspan="3">暂无成交明细</td></tr>';
                 document.getElementById('etf-detail-tape-status').textContent =
                     detail.channels.tape?.failed ? detail.tape?.length ? '东方财富 · 保留上次返回' : '东方财富 · 暂未返回成交明细' :
-                    detail.tape?.length ? '东方财富 · 最新可用记录' : '东方财富 · 正在读取成交明细';
+                    detail.tape?.length ? detail.tapeCached ? '东方财富 · 上次可用记录' : '东方财富 · 最新可用记录' : '东方财富 · 正在读取成交明细';
             }
 
             const etfDetailCandles = {
@@ -11389,7 +11561,8 @@
                 const points = entry?.points || [];
                 const candle = spec.days < 0;
                 const axis = !candle && tradingChartAxis(detail.market, recentChartSessions(detail.market, spec.days));
-                const slots = axis ? projectTradingPoints(axis, addLiveChartPoint(points, detail.quote, 'close', detail.market)) : [];
+                const liveQuote = popupCurrentQuote(detail);
+                const slots = axis ? projectTradingPoints(axis, addLiveChartPoint(points, liveQuote, 'close', detail.market)) : [];
                 const latest = axis ? slots.at(-1)?.point : points.at(-1);
                 const latestLabel = axis ? tradingTooltipTime(axis, [{ raw: slots.at(-1) }]) : latest?.time;
                 const failed = detail.channels['chart' + spec.days]?.failed;
@@ -11412,7 +11585,7 @@
                 const tradingDate = axis && axis.ranges.at(-1).date;
                 const inLastSession = at => at && axis.ranges.some(range => range.date === tradingDate && at >= range.start && at <= range.end + 59999);
                 const prev = spec.days === 1 && axis && (entry?.previousClose > 0 && points.length && inLastSession(chartPointTime(points.at(-1)))
-                    ? entry.previousClose : inLastSession(detail.quote?.time) && detail.quote.prev > 0 ? detail.quote.prev : null);
+                    ? entry.previousClose : inLastSession(liveQuote?.time) && liveQuote.prev > 0 ? liveQuote.prev : null);
                 const display = JSON.stringify([spec.days, tradingDate, prev, axis ? slots.map(slot => slot.point) : points]);
                 if (detail.chartDisplay === display) return;
                 const update = Boolean(axis && detail.chartPeriod === spec.days && detail.charts.length === 2);
@@ -11516,12 +11689,19 @@
                 request('quote', interval, () => fetchInstrumentDetailQuote(spec), quote => {
                     const previous = detail.quote;
                     if (!previous || (quote.time || 0) > (previous.time || 0) ||
-                        (quote.time === previous.time && quote.received >= previous.received)) detail.quote = quote;
+                        (quote.time === previous.time && quote.received >= previous.received)) {
+                        detail.quote = quote;
+                        rememberPopupDetail(spec, 'quote', quote);
+                    }
                 }, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
-                if (detail.kind === 'stock' && detail.market === 'CN') {
-                    request('stockMetrics', interval, () => fetchStockDetailMetrics(spec.id), metrics => {
-                        if (!detail.stockMetrics || metrics.time >= detail.stockMetrics.time) detail.stockMetrics = metrics;
-                    }, renderEtfDetailQuote);
+                if ((detail.kind === 'stock' && detail.market === 'CN') || !detail.quote || detail.quote.cached) {
+                    request('stockMetrics', interval, () => fetchStockDetailMetrics(spec.id, detail.requests.signal), snapshot => {
+                        if (detail.kind === 'stock' && detail.market === 'CN' && snapshot.time >= (detail.stockMetrics?.time || 0)) {
+                            detail.stockMetrics = snapshot;
+                            rememberPopupDetail(spec, 'stockMetrics', snapshot);
+                        }
+                        if (snapshot.price > 0 && snapshot.time >= (detail.preview?.time || 0)) detail.preview = snapshot;
+                    }, target => { renderEtfDetailQuote(target); renderEtfDetailChart(target); });
                 }
                 if (detail.kind === 'etf') request('fund', detail.fund ? 900000 : 60000, async () => {
                     const params = new URLSearchParams({ FCODE: detail.code, deviceid: 'Wap', plat: 'Wap', product: 'EFund', version: '2.0.0' });
@@ -11532,8 +11712,8 @@
                 request('tape', interval, async () => {
                     const params = new URLSearchParams({ secid: spec.id, ut: 'fa5fd1943c7b386f172d6893dbbd1d0c', pos: '-20',
                         iscca: '0', fields1: 'f1,f2,f3,f4', fields2: 'f51,f52,f53,f54,f55' });
-                    const payload = await requestMarketJSON(`https://push2.eastmoney.com/api/qt/stock/details/get?${params}`,
-                        result => String(result?.data?.code) === detail.code && Array.isArray(result.data.details));
+                    const payload = await requestPopupMarketJSON(`https://push2.eastmoney.com/api/qt/stock/details/get?${params}`,
+                        result => String(result?.data?.code) === detail.code && Array.isArray(result.data.details), detail.requests.signal);
                     const data = payload?.data;
                     if (String(data?.code) !== detail.code || !Array.isArray(data.details)) throw new Error('成交明细未返回');
                     const tape = data.details.map(row => {
@@ -11541,7 +11721,12 @@
                         return { time, price: marketNumber(price), volume: marketNumber(volume) };
                     }).filter(trade => /^\d\d:\d\d:\d\d$/.test(trade.time) && trade.price > 0 && trade.volume > 0).reverse();
                     return { tape, prevClose: marketNumber(data.prePrice) };
-                }, result => { detail.tape = result.tape; detail.tapePrevClose = result.prevClose; }, renderEtfDetailTape);
+                }, result => {
+                    detail.tape = result.tape;
+                    detail.tapePrevClose = result.prevClose;
+                    detail.tapeCached = false;
+                    rememberPopupDetail(spec, 'tape', result);
+                }, renderEtfDetailTape);
                 detail.series[period] ||= restoreDetailSeries(spec, period);
                 const chartInterval = period < 0 ? Math.max(interval, 60000) : interval;
                 request('chart' + period, chartInterval, () => fetchEtfDetailSeries(spec, period), result => {
@@ -11551,9 +11736,10 @@
                         previous.adjustment === '前复权' && result.adjustment !== '前复权')) throw new Error('保留较新的曲线或前复权数据');
                     detail.series[period] = result;
                     saveDetailSeries(spec, period, result);
-                }, renderEtfDetailChart);
+                }, target => { renderEtfDetailChart(target); renderEtfDetailQuote(target); });
                 renderEtfDetailQuote(spec);
                 renderEtfDetailChart(spec);
+                renderEtfDetailTape(spec);
             }
 
             function openTrendModal(code, type) {
@@ -11575,9 +11761,9 @@
                 return null;
             }
 
-            async function fetchTencentEtfDetailQuote(code, ticker) {
+            async function fetchTencentEtfDetailQuote(code, ticker, signal) {
                 const response = await fetch('https://qt.gtimg.cn/q=' + ticker,
-                    { cache: 'no-store', signal: AbortSignal.timeout(4200) });
+                    { cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(4200)]) });
                 if (!response.ok) throw new Error('腾讯行情暂不可用');
                 const text = new TextDecoder('gbk').decode(await response.arrayBuffer());
                 const match = [...text.matchAll(/v_([^=\s]+)="([^"]*)"/g)].find(row => row[1] === ticker);
@@ -11595,29 +11781,37 @@
                 });
             }
 
-            async function fetchStockDetailMetrics(id) {
+            async function fetchStockDetailMetrics(id, signal) {
                 // Asking stock/get for extra fields drops its five-level order book.
-                const params = new URLSearchParams({ secids: id, fields: 'f2,f7,f8,f9,f12,f13,f23,f124',
+                const params = new URLSearchParams({ secids: id, fields: 'f2,f7,f8,f9,f12,f13,f23,f124,f3,f4,f5,f6,f14,f15,f16,f17,f18',
                     fltt: '2', invt: '2', np: '1', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                 const findRow = payload => payload?.rc === 0 && Object.values(payload.data?.diff || {}).find(row =>
                     `${row?.f13}.${row?.f12}` === id && normalizeQuoteTime(row.f124));
-                const payload = await requestMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + params, findRow);
+                const payload = await requestPopupMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + params, findRow, signal);
                 const row = findRow(payload);
+                const price = marketNumber(row.f2);
+                const prev = marketNumber(row.f18);
+                const pct = marketNumber(row.f3);
+                const delta = marketNumber(row.f4);
                 return { time: normalizeQuoteTime(row.f124), turnover: marketNumber(row.f8), amplitude: marketNumber(row.f7),
-                    pe: marketNumber(row.f9) || NaN, pb: marketNumber(row.f23) || NaN };
+                    pe: marketNumber(row.f9) || NaN, pb: marketNumber(row.f23) || NaN, source: '东方财富', previewLabel: '快照报价',
+                    name: row.f14, price, prev, pct: Number.isFinite(pct) ? pct : prev > 0 ? (price / prev - 1) * 100 : NaN,
+                    delta: Number.isFinite(delta) ? delta : prev > 0 ? price - prev : NaN,
+                    open: marketNumber(row.f17), high: marketNumber(row.f15), low: marketNumber(row.f16),
+                    lots: marketNumber(row.f5), amount: marketNumber(row.f6) };
             }
 
             async function fetchInstrumentDetailQuote(spec) {
                 const { code, market, kind, ticker } = spec.etfDetail;
                 if (kind === 'etf') {
-                    try { return await fetchTencentEtfDetailQuote(code, ticker); }
+                    try { return await fetchTencentEtfDetailQuote(code, ticker, spec.etfDetail.requests.signal); }
                     catch { /* Use the regular Eastmoney quote if the ETF feed is unavailable. */ }
                 }
                 // The default domestic response includes the public five-level order book.
                 const params = new URLSearchParams({ secid: spec.id, fltt: '2', invt: '2', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                 if (market !== 'CN') params.set('fields', 'f43,f44,f45,f46,f47,f48,f50,f51,f52,f57,f58,f60,f86,f116,f117,f162,f167,f168,f169,f170,f171');
-                const result = await requestMarketJSON('https://push2.eastmoney.com/api/qt/stock/get?' + params,
-                    payload => payload?.rc === 0 && String(payload.data?.f57) === code && marketNumber(payload.data?.f43) > 0);
+                const result = await requestPopupMarketJSON('https://push2.eastmoney.com/api/qt/stock/get?' + params,
+                    payload => payload?.rc === 0 && String(payload.data?.f57) === code && marketNumber(payload.data?.f43) > 0, spec.etfDetail.requests.signal);
                 const d = result?.data;
                 const price = marketNumber(d?.f43);
                 if (result?.rc !== 0 || String(d?.f57) !== code || !(price > 0)) throw new Error('报价为空');
@@ -11715,7 +11909,7 @@
                         const id = /^[48]|^92/.test(code) ? '0.' + code :
                             ['0', '1'].includes(String(row.f13)) ? row.f13 + '.' + code : getEastmoneySecId(code);
                         return [{ id, code, name: String(row.f14), price: marketNumber(row.f2), pct: marketNumber(row.f3),
-                            delta: marketNumber(row.f4), amount: marketNumber(row.f6), turnover: marketNumber(row.f8) }];
+                            delta: marketNumber(row.f4), amount: marketNumber(row.f6), turnover: marketNumber(row.f8), time: normalizeQuoteTime(row.f124) }];
                     });
                     if (!rows.length || (snapshot.partial && view.rows.length && !view.partial)) throw new Error('成分股数据未完整返回');
                     Object.assign(view, { rows, at: Date.now(), expected: snapshot.expected, partial: snapshot.partial, delayed: snapshot.delayed, source: snapshot.source, failed: false });
@@ -11750,6 +11944,7 @@
                 if (futureHistory) history.querySelector('a').href = futureHistory;
                 trendChart?.destroy();
                 trendChart = null;
+                activeQuoteChart?.etfDetail?.requests.abort();
                 destroyEtfDetailCharts(activeQuoteChart?.etfDetail);
                 const modal = document.getElementById('etf-trend-modal');
                 const detail = document.getElementById('etf-quote-detail');
@@ -11790,8 +11985,13 @@
                     const preferredName = holding && latestDataMap[code]?.name;
                     const label = preferredName && preferredName !== code ? preferredName : holding?.name || name;
                     const unit = market === 'CN' ? '手' : '股';
-                    activeQuoteChart.etfDetail = { ...instrument, unit, digits: holding || market === 'HK' ? 3 : 2,
-                        kind: holding ? 'etf' : 'stock', charts: [], series: {}, channels: {} };
+                    const saved = popupDetailCache.get(id);
+                    const state = activeQuoteChart.etfDetail = { ...instrument, unit, digits: holding || market === 'HK' ? 3 : 2,
+                        kind: holding ? 'etf' : 'stock', charts: [], series: {}, channels: {}, requests: new AbortController(),
+                        quote: saved?.quote && { ...saved.quote, cached: true }, stockMetrics: saved?.stockMetrics,
+                        tape: saved?.tape?.tape, tapePrevClose: saved?.tape?.prevClose, tapeCached: Boolean(saved?.tape) };
+                    state.preview = popupOpeningSnapshot(activeQuoteChart);
+                    state.series[1] = restoreDetailSeries(activeQuoteChart, 1);
                     detail.setAttribute('aria-label', holding ? 'ETF 行情明细' : '个股行情明细');
                     document.getElementById('etf-trend-title').textContent = label === code ? code + ' · 行情' : label + ' · ' + code;
                     document.getElementById('etf-trend-subtitle').textContent = holding ? 'ETF · 腾讯行情 / 东方财富' :
@@ -11808,6 +12008,7 @@
 
             function closeQuoteTrend() {
                 document.getElementById('etf-trend-modal').classList.remove('active');
+                activeQuoteChart?.etfDetail?.requests.abort();
                 destroyEtfDetailCharts(activeQuoteChart?.etfDetail);
                 trendChart?.destroy();
                 trendChart = null;
@@ -12193,7 +12394,7 @@
                 const info = latestDataMap[code] || { price: 0 };
                 const curPrice = info.price || 0;
 
-                const title = field === 'shares' ? '修改持有数量（交易）' : '修改成本价（调整资金）';
+                const title = field === 'shares' ? '按成交修改持有数量' : '校准持仓净成本';
                 document.getElementById('etf-edit-title').textContent = title;
                 document.getElementById('etf-edit-code').value = code;
                 document.getElementById('etf-edit-current').value = field === 'shares' ? item.shares : item.cost.toFixed(4);
@@ -12205,15 +12406,21 @@
                     costDiv.style.display = 'none';
                     document.getElementById('etf-edit-price').value = curPrice > 0 ? curPrice.toFixed(4) : '';
                     document.getElementById('etf-edit-new-shares').value = item.shares;
+                    document.getElementById('etf-edit-fee').value = '';
+                    document.getElementById('etf-edit-fee').oninput = updateSharesPreview;
                     updateSharesPreview();
                     document.getElementById('etf-edit-new-shares').oninput = updateSharesPreview;
                     document.getElementById('etf-edit-price').oninput = updateSharesPreview;
                 } else {
                     sharesDiv.style.display = 'none';
                     costDiv.style.display = 'block';
-                    document.getElementById('etf-edit-new-cost').value = item.cost;
-                    document.getElementById('etf-edit-adjust-cash').checked = true;
-                    updateCostPreview();
+                    document.getElementById('etf-edit-adjust-cash').checked = false;
+                    const mode = document.getElementById('etf-edit-cost-mode');
+                    mode.value = 'total';
+                    mode.onchange = () => changeCostInputMode(item);
+                    document.getElementById('etf-edit-settlement').hidden = portfolioInstrumentType(code) !== 'etf';
+                    document.getElementById('etf-edit-same-day-sell').checked = item.sameDaySell === true;
+                    changeCostInputMode(item);
                     document.getElementById('etf-edit-new-cost').oninput = updateCostPreview;
                     document.getElementById('etf-edit-adjust-cash').onchange = updateCostPreview;
                 }
@@ -12221,44 +12428,6 @@
                 editModalOpen = true;
                 stopETFAutoRefresh();
                 document.getElementById('etf-edit-modal').classList.add('active');
-            }
-
-            function updateSharesPreview() {
-                const code = editCode;
-                const item = holdings.find(h => h.code === code);
-                if (!item) return;
-                const newShares = parseInt(document.getElementById('etf-edit-new-shares').value) || 0;
-                const price = parseFloat(document.getElementById('etf-edit-price').value) || 0;
-                const diff = newShares - item.shares;
-                let hint = '';
-                if (diff > 0) {
-                    const cost = diff * price;
-                    hint = `加仓 ${diff} 份，需消耗资金 ¥${cost.toFixed(2)}，新成本将重新计算。`;
-                } else if (diff < 0) {
-                    const cost = (-diff) * price;
-                    hint = `减仓 ${-diff} 份，将回笼资金 ¥${cost.toFixed(2)}，成本不变。`;
-                } else {
-                    hint = '数量未变，无需操作。';
-                }
-                document.getElementById('etf-edit-shares-hint').textContent = '💡 ' + hint;
-            }
-
-            function updateCostPreview() {
-                const code = editCode;
-                const item = holdings.find(h => h.code === code);
-                if (!item) return;
-                const newCost = parseFloat(document.getElementById('etf-edit-new-cost').value) || 0;
-                const adjust = document.getElementById('etf-edit-adjust-cash').checked;
-                const diff = (newCost - item.cost) * item.shares;
-                let hint = '';
-                if (adjust) {
-                    if (diff > 0) hint = `需从可用资金扣除 ¥${diff.toFixed(2)}（追加投资）`;
-                    else if (diff < 0) hint = `将增加可用资金 ¥${(-diff).toFixed(2)}（回收资金）`;
-                    else hint = '成本不变，无需调整资金。';
-                } else {
-                    hint = '不调整可用资金，仅修改成本。';
-                }
-                document.getElementById('etf-edit-cost-hint').textContent = '💡 ' + hint;
             }
 
             function closeEditModal() {
@@ -12271,120 +12440,35 @@
                 }
             }
 
-            function confirmEdit() {
-                const code = editCode;
-                const field = editField;
-                const item = holdings.find(h => h.code === code);
-                if (!item) { showETFToast('⚠️ 未找到该ETF'); return; }
+            let etfCurrentAction = null;
+            let etfCurrentCode = null;
 
-                if (field === 'shares') {
-                    const newShares = parseInt(document.getElementById('etf-edit-new-shares').value);
-                    if (isNaN(newShares) || newShares < 0) { showETFToast('⚠️ 请输入有效的数量（≥0）'); return; }
-                    const price = parseFloat(document.getElementById('etf-edit-price').value);
-                    if (isNaN(price) || price <= 0) {
-                        const info = latestDataMap[code];
-                        const curPrice = info ? info.price : 0;
-                        if (curPrice <= 0) { showETFToast('⚠️ 请输入有效交易价格'); return; }
-                        document.getElementById('etf-edit-price').value = curPrice.toFixed(4);
-                        confirmEdit();
-                        return;
-                    }
-                    const diff = newShares - item.shares;
-                    if (diff === 0) {
-                        showETFToast('ℹ️ 数量未变化，无需操作');
-                        closeEditModal();
-                        return;
-                    }
-                    if (diff > 0) {
-                        const costAmount = diff * price;
-                        if (costAmount > availableCash) {
-                            showETFToast(`⚠️ 可用资金不足！需要 ¥${costAmount.toFixed(2)}，当前可用 ¥${availableCash.toFixed(2)}`);
-                            return;
-                        }
-                        const cashBefore = availableCash;
-                        availableCash -= costAmount;
-                        saveCash(availableCash);
-                        recordFundLedger('holding_add', cashBefore, availableCash, `实盘加仓 ${code}`, { code, shares: diff, price });
-                        const totalCost = item.shares * item.cost + costAmount;
-                        const totalShares = item.shares + diff;
-                        item.cost = totalCost / totalShares;
-                        item.shares = totalShares;
-                        showETFToast(`✅ 加仓 ${diff} 份，花费 ¥${costAmount.toFixed(2)}，新成本 ${item.cost.toFixed(4)}`);
-                    } else {
-                        const sellShares = -diff;
-                        if (sellShares > item.shares) { showETFToast(`⚠️ 减仓数量不能超过 ${item.shares} 份`); return; }
-                        const cashIn = sellShares * price;
-                        item.shares = item.shares - sellShares;
-                        const cashBefore = availableCash;
-                        availableCash += cashIn;
-                        saveCash(availableCash);
-                        recordFundLedger('holding_reduce', cashBefore, availableCash, `实盘减仓 ${code}`, { code, shares: sellShares, price });
-                        showETFToast(`✅ 减仓 ${sellShares} 份，回笼资金 ¥${cashIn.toFixed(2)}，剩余 ${item.shares} 份`);
-                    }
-                    saveHoldings(holdings);
-                    closeEditModal();
-                    fetchETFData();
-                    updateAccountUI();
-                } else if (field === 'cost') {
-                    const newCost = parseFloat(document.getElementById('etf-edit-new-cost').value);
-                    if (isNaN(newCost) || newCost < 0) { showETFToast('⚠️ 请输入有效的成本（≥0）'); return; }
-                    const adjust = document.getElementById('etf-edit-adjust-cash').checked;
-                    const oldCost = item.cost;
-                    const cashBeforeAdjustment = availableCash;
-                    const diff = (newCost - item.cost) * item.shares;
-                    if (adjust && diff !== 0) {
-                        if (diff > 0 && diff > availableCash) {
-                            showETFToast(`⚠️ 可用资金不足！需要追加 ¥${diff.toFixed(2)}，当前可用 ¥${availableCash.toFixed(2)}`);
-                            return;
-                        }
-                        availableCash -= diff;
-                        saveCash(availableCash);
-                        showETFToast(`💸 已调整可用资金 ${diff > 0 ? '扣除' : '增加'} ¥${Math.abs(diff).toFixed(2)}`);
-                    }
-                    item.cost = newCost;
-                    saveHoldings(holdings);
-                    recordFundLedger('cost_adjust', cashBeforeAdjustment, availableCash, `调整 ${code} 成本价`, {
-                        code, oldCost, newCost, adjustedCash: adjust
-                    });
-                    showETFToast(`✅ 成本已更新为 ${newCost.toFixed(4)}`);
-                    closeEditModal();
-                    fetchETFData();
-                    updateAccountUI();
-                }
+            function tradeInput(element) {
+                return element.value.trim() === '' ? NaN : Number(element.value);
             }
 
-            let etfCurrentAction = null,
-                etfCurrentCode = null;
+            function tradeFromFields(item, delta, priceId, feeId) {
+                const fee = document.getElementById(feeId);
+                return calculateHoldingTrade(item, delta, tradeInput(document.getElementById(priceId)), fee.value === '' ? 0 : tradeInput(fee), availableCash);
+            }
 
             function openETFModal(code, action) {
+                const item = holdings.find(row => row.code === code);
+                if (!item) return;
                 etfCurrentAction = action;
                 etfCurrentCode = code;
-                const item = holdings.find(h => h.code === code);
-                if (!item) return;
-                const info = latestDataMap[code] || { name: code, price: 0 };
+                const quote = latestDataMap[code];
+                const buying = action === 'add';
+                document.getElementById('etf-modal-title').textContent = buying ? '登记加仓成交' : '登记减仓成交';
                 document.getElementById('etf-modal-code').value = code;
-                document.getElementById('etf-modal-name').value = info.name || code;
-                const curPrice = info.price || 0;
-
-                const priceLabel = document.getElementById('etf-modal-price-label');
-                const priceField = document.getElementById('etf-modal-price-field');
-
-                if (action === 'add') {
-                    document.getElementById('etf-modal-title').textContent = '➕ 加仓';
-                    priceField.style.display = 'block';
-                    priceLabel.textContent = '加仓价格 (默认当前价)';
-                    document.getElementById('etf-modal-price').value = curPrice > 0 ? curPrice.toFixed(4) : '';
-                    document.getElementById('etf-modal-hint').textContent =
-                        `当前持有 ${item.shares} 份，成本 ${item.cost.toFixed(4)} | 可用资金 ¥${availableCash.toFixed(2)}`;
-                } else {
-                    document.getElementById('etf-modal-title').textContent = '➖ 减仓';
-                    priceField.style.display = 'block';
-                    priceLabel.textContent = '减仓价格 (自定义卖出价)';
-                    document.getElementById('etf-modal-price').value = curPrice > 0 ? curPrice.toFixed(4) : '';
-                    document.getElementById('etf-modal-hint').textContent =
-                        `当前持有 ${item.shares} 份，最多减仓 ${item.shares} 份 | 当前市价 ${curPrice > 0 ? curPrice.toFixed(4) : '--'}`;
-                }
+                document.getElementById('etf-modal-name').value = quote?.name || item.name || code;
+                document.getElementById('etf-modal-price-label').textContent = buying ? '实际买入成交价' : '实际卖出成交价';
+                document.getElementById('etf-modal-price').value = quote?.price > 0 ? quote.price.toFixed(4) : '';
                 document.getElementById('etf-modal-shares').value = '';
+                document.getElementById('etf-modal-fee').value = '';
+                const available = estimatedSellableShares(item, buildETFTodayTradeAdjustments());
+                document.getElementById('etf-modal-hint').textContent = `持有 ${item.shares} · 可卖估算 ${available} · 当前摊薄成本 ¥${item.cost.toFixed(4)}`;
+                updateETFTradePreview();
                 document.getElementById('etf-modal').classList.add('active');
             }
 
@@ -12394,62 +12478,99 @@
                 etfCurrentCode = null;
             }
 
-            function confirmETFTrade() {
-                const code = etfCurrentCode,
-                    action = etfCurrentAction;
-                if (!code || !action) return;
-                const item = holdings.find(h => h.code === code);
-                if (!item) return;
-                const sharesInput = parseInt(document.getElementById('etf-modal-shares').value);
-                if (isNaN(sharesInput) || sharesInput <= 0) { showETFToast('⚠️ 请输入有效数量'); return; }
+            function selectedETFTrade(item) {
+                const quantity = tradeInput(document.getElementById('etf-modal-shares'));
+                if (!Number.isSafeInteger(quantity) || quantity <= 0) return { error: '请输入大于零的整数成交数量。' };
+                return tradeFromFields(item, etfCurrentAction === 'add' ? quantity : -quantity, 'etf-modal-price', 'etf-modal-fee');
+            }
 
-                if (action === 'add') {
-                    let priceInput = parseFloat(document.getElementById('etf-modal-price').value);
-                    if (isNaN(priceInput) || priceInput <= 0) {
-                        const info = latestDataMap[code];
-                        if (info && info.price > 0) priceInput = info.price;
-                        else { showETFToast('⚠️ 请输入有效加仓价格'); return; }
-                    }
-                    const costAmount = sharesInput * priceInput;
-                    if (costAmount > availableCash) {
-                        showETFToast(`⚠️ 可用资金不足！需要 ¥${costAmount.toFixed(2)}，当前可用 ¥${availableCash.toFixed(2)}`);
-                        return;
-                    }
-                    const cashBefore = availableCash;
-                    availableCash -= costAmount;
-                    saveCash(availableCash);
-                    recordFundLedger('holding_add', cashBefore, availableCash, `实盘加仓 ${code}`, { code, shares: sharesInput, price: priceInput });
-                    const totalCost = item.shares * item.cost + costAmount;
-                    const totalShares = item.shares + sharesInput;
-                    item.cost = totalCost / totalShares;
-                    item.shares = totalShares;
-                    saveHoldings(holdings);
-                    updateAccountUI();
-                    showETFToast(`✅ 加仓成功，花费 ¥${costAmount.toFixed(2)}，新成本 ${item.cost.toFixed(4)}，剩余可用 ¥${availableCash.toFixed(2)}`);
-                } else {
-                    if (sharesInput > item.shares) { showETFToast(`⚠️ 减仓数量不能超过 ${item.shares} 份`); return; }
-                    let sellPrice = parseFloat(document.getElementById('etf-modal-price').value);
-                    if (isNaN(sellPrice) || sellPrice <= 0) {
-                        const info = latestDataMap[code];
-                        sellPrice = (info && info.price > 0) ? info.price : item.cost;
-                        if (sellPrice <= 0) {
-                            showETFToast('⚠️ 无法获取有效价格，请手动输入减仓价格');
-                            return;
-                        }
-                        showETFToast(`ℹ️ 未输入减仓价格，使用市价 ${sellPrice.toFixed(4)} 计算`);
-                    }
-                    const cashIn = sharesInput * sellPrice;
-                    item.shares = item.shares - sharesInput;
-                    saveHoldings(holdings);
-                    const cashBefore = availableCash;
-                    availableCash += cashIn;
-                    saveCash(availableCash);
-                    recordFundLedger('holding_reduce', cashBefore, availableCash, `实盘减仓 ${code}`, { code, shares: sharesInput, price: sellPrice });
-                    updateAccountUI();
-                    showETFToast(`✅ 减仓成功，以 ¥${sellPrice.toFixed(4)} 卖出 ${sharesInput} 份，回笼资金 ¥${cashIn.toFixed(2)}，剩余 ${item.shares} 份，可用资金 ¥${availableCash.toFixed(2)}`);
-                }
+            function updateETFTradePreview() {
+                const item = holdings.find(row => row.code === etfCurrentCode);
+                if (!item) return;
+                const preview = document.getElementById('etf-modal-preview');
+                const trade = selectedETFTrade(item);
+                preview.textContent = document.getElementById('etf-modal-shares').value ? tradePreview(trade) : '输入成交数量查看资金和摊薄成本的变化。';
+                document.getElementById('etf-modal-confirm').disabled = Boolean(trade.error);
+            }
+
+            function confirmETFTrade() {
+                const item = holdings.find(row => row.code === etfCurrentCode);
+                if (!item || !etfCurrentAction) return;
+                const trade = selectedETFTrade(item);
+                const buying = etfCurrentAction === 'add';
+                if (!commitHoldingTrade(item, trade, buying ? 'holding_add' : 'holding_reduce', `${buying ? '实盘加仓' : '实盘减仓'} ${item.code}`)) return;
                 closeETFModal();
-                fetchETFData();
+                renderETFTable(latestDataMap);
+                showETFToast(tradePreview(trade));
+                requestPortfolioQuoteUpdate();
+            }
+
+            function editedQuantityTrade(item) {
+                const shares = tradeInput(document.getElementById('etf-edit-new-shares'));
+                if (!Number.isSafeInteger(shares) || shares < 0) return { error: '请输入有效的持有数量（非负整数）。' };
+                if (shares === item.shares) return { error: '数量未变。' };
+                return tradeFromFields(item, shares - item.shares, 'etf-edit-price', 'etf-edit-fee');
+            }
+
+            function updateSharesPreview() {
+                const item = holdings.find(row => row.code === editCode);
+                if (!item) return;
+                const trade = editedQuantityTrade(item);
+                document.getElementById('etf-edit-shares-hint').textContent = tradePreview(trade);
+                document.getElementById('etf-edit-confirm').disabled = Boolean(trade.error);
+            }
+
+            function editedHoldingBasis(item) {
+                const input = tradeInput(document.getElementById('etf-edit-new-cost'));
+                const byUnit = document.getElementById('etf-edit-cost-mode').value === 'unit';
+                const basis = holdingMoneyCents(byUnit ? input * item.shares : input);
+                const adjust = document.getElementById('etf-edit-adjust-cash').checked;
+                const cashChange = adjust ? holdingBasisCents(item) - basis : 0;
+                const cashAfter = holdingMoneyCents(availableCash) + cashChange;
+                const valid = Number.isSafeInteger(basis) && Number.isSafeInteger(cashAfter) && item.shares > 0;
+                return { basis, cost: basis / 100 / item.shares, adjust, cashChange, cashAfter,
+                    error: !valid ? '请输入有效的净成本，支持负数。' : cashAfter < 0 ? '可用资金不足以调整差额。' : '' };
+            }
+
+            function changeCostInputMode(item) {
+                const byUnit = document.getElementById('etf-edit-cost-mode').value === 'unit';
+                const input = document.getElementById('etf-edit-new-cost');
+                input.step = byUnit ? 'any' : '0.01';
+                input.value = byUnit ? item.cost : (holdingBasisCents(item) / 100).toFixed(2);
+                updateCostPreview();
+            }
+
+            function updateCostPreview() {
+                const item = holdings.find(row => row.code === editCode);
+                if (!item) return;
+                const correction = editedHoldingBasis(item);
+                document.getElementById('etf-edit-cost-hint').textContent = correction.error ||
+                    `净成本 ¥${(correction.basis / 100).toFixed(2)} · 每份 / 股 ¥${correction.cost.toFixed(4)} · 可用资金 ¥${(correction.cashAfter / 100).toFixed(2)}`;
+                document.getElementById('etf-edit-confirm').disabled = Boolean(correction.error);
+            }
+
+            function confirmEdit() {
+                const item = holdings.find(row => row.code === editCode);
+                if (!item) return;
+                if (editField === 'shares') {
+                    const trade = editedQuantityTrade(item);
+                    const buying = trade.shares > item.shares;
+                    if (!commitHoldingTrade(item, trade, buying ? 'holding_add' : 'holding_reduce', `${buying ? '实盘加仓' : '实盘减仓'} ${item.code}`)) return;
+                    showETFToast(tradePreview(trade));
+                } else {
+                    const correction = editedHoldingBasis(item);
+                    if (correction.error) { showETFToast(correction.error); return; }
+                    const sameDaySell = portfolioInstrumentType(item.code) === 'etf' && document.getElementById('etf-edit-same-day-sell').checked;
+                    const next = { ...item, cost: correction.cost, basisCents: correction.basis, sameDaySell };
+                    if (!commitHoldingBook(next, correction.cashAfter / 100, 'cost_adjust', `校准 ${item.code} 持仓净成本`, {
+                        code: item.code, oldCost: item.cost, newCost: correction.cost, adjustedCash: correction.adjust,
+                        costBefore: holdingBasisCents(item) / 100, costAfter: correction.basis / 100
+                    })) return;
+                    showETFToast(`持仓净成本已校准为 ¥${(correction.basis / 100).toFixed(2)}。`);
+                }
+                closeEditModal();
+                renderETFTable(latestDataMap);
+                requestPortfolioQuoteUpdate();
             }
 
             function getTicker(code) {
@@ -12866,7 +12987,7 @@
                 return next.href;
             }
 
-            function readPublicQuoteScript(urlForName, kind) {
+            function readPublicQuoteScript(urlForName, kind, signal) {
                 const name = '__publicQuote' + Date.now() + '_' + (++publicQuoteScriptId);
                 return new Promise((resolve, reject) => {
                     const script = document.createElement('script');
@@ -12875,11 +12996,15 @@
                         if (settled) return;
                         settled = true;
                         clearTimeout(timer);
+                        signal?.removeEventListener('abort', abort);
                         script.remove();
                         if (!delete window[name]) window[name] = undefined;
                         error ? reject(error) : resolve(payload);
                     };
                     const timer = setTimeout(() => finish(new Error('行情脚本超时')), 3800);
+                    const abort = () => finish(signal.reason);
+                    if (signal?.aborted) { abort(); return; }
+                    signal?.addEventListener('abort', abort, { once: true });
                     window[name] = kind === 'callback' ? payload => finish(null, payload) : undefined;
                     script.onload = () => kind === 'variable' && window[name] !== undefined ?
                         finish(null, window[name]) : finish(new Error('行情脚本没有返回数据'));
@@ -14644,7 +14769,7 @@
                 const sign = order === 1 ? 1 : -1;
                 const key = isFlow ? 'mainNetInflow' : 'changePct';
                 return { ...result, rows: result.rows.map(row => ({
-                    code: String(row.f12), name: String(row.f14 || ''), price: marketNumber(row.f2),
+                    code: String(row.f12), name: String(row.f14 || ''), price: marketNumber(row.f2), time: normalizeQuoteTime(row.f124),
                     changePct: marketNumber(row.f3), amount: marketNumber(row.f6), turnoverRate: marketNumber(row.f8),
                     mainNetInflow: marketNumber(row.f62), mainNetRatio: marketNumber(row.f184),
                     superLargeNetInflow: marketNumber(row.f66), largeNetInflow: marketNumber(row.f72)
@@ -15264,6 +15389,7 @@
                 const name = portfolioQuoteName(code, existing?.name || marketWatchlist.find(item => item.code === code)?.name, latestDataMap[code]);
                 document.getElementById('etf-add-name').value = name !== code ? name : '';
                 document.getElementById('etf-add-cost').value = '';
+                document.getElementById('etf-add-fee').value = '';
                 document.getElementById('etf-add-shares').value = '';
                 document.getElementById('etf-add-modal').classList.add('active');
                 document.getElementById('etf-add-preview').textContent = `本次需投入 ¥0.00 · 可用资金 ¥${availableCash.toFixed(2)}`;
@@ -15313,12 +15439,14 @@
                     const quote = dataMap[code] || {};
                     const shares = Number(item.shares) || 0;
                     const cost = Number(item.cost) || 0;
-                    const value = quote.price > 0 ? quote.price * shares : NaN;
-                    const profit = Number.isFinite(value) ? value - cost * shares : NaN;
+                    const basis = holdingBasisCents(item);
+                    const valueCents = quote.price > 0 ? holdingMoneyCents(quote.price * shares) : NaN;
+                    const value = valueCents / 100;
+                    const profit = (valueCents - basis) / 100;
                     const day = calculateETFAdjustedDayPnl(item, quote, adjustments);
-                    return { code, shares, cost, quote, name: portfolioQuoteName(code, item.name, quote),
+                    return { code, shares, cost, basis, sellable: estimatedSellableShares(item, adjustments), quote, name: portfolioQuoteName(code, item.name, quote),
                         type: portfolioInstrumentType(code), value, profit, change: portfolioPct(quote),
-                        profitRate: shares > 0 && cost > 0 ? profit / (cost * shares) * 100 : NaN,
+                        profitRate: shares > 0 && basis > 0 ? (valueCents - basis) / basis * 100 : NaN,
                         dayPnl: day.dayPnl, openingValue: day.openingValue,
                         includeDay: shares > 0 || adjustments.has(code) };
                 });
@@ -15332,7 +15460,7 @@
                 const incompleteDaily = rows.some(row => row.includeDay && !Number.isFinite(row.dayPnl));
                 const marketValue = priced.length || !active.length ? total(priced, 'value') : NaN;
                 const profit = priced.length || !active.length ? total(priced, 'profit') : NaN;
-                const cost = priced.reduce((sum, row) => sum + row.cost * row.shares, 0);
+                const cost = priced.reduce((sum, row) => sum + row.basis, 0) / 100;
                 const dayPnl = daily.length || !incompleteDaily ? total(daily, 'dayPnl') : NaN;
                 const opening = total(daily, 'openingValue');
                 const dayRate = opening > 0 ? dayPnl / opening * 100 : marketValue > 0 ? dayPnl / marketValue * 100 :
@@ -15388,8 +15516,8 @@
                             escapeHTML(quote.historySourceName || '日线来源未记录')}</small>` : '';
                         return cell(kind, formatMarketPct(change), change, 'period', badge);
                     };
-                    const edit = (field, label, value) => `<td class="portfolio-num" data-column="position"><input class="editable-input ${field}-input etf-edit-trigger"
-                        data-code="${code}" data-field="${field}" aria-label="${code} ${label}" type="text" readonly value="${value}"></td>`;
+                    const edit = (field, label, value, note = '') => `<td class="portfolio-num" data-column="position"><input class="editable-input ${field}-input etf-edit-trigger"
+                        data-code="${code}" data-field="${field}" aria-label="${code} ${label}" type="text" readonly value="${value}">${note}</td>`;
                     return `<tr data-portfolio-code="${code}">
                         ${portfolioIdentity(code, name, type)}
                         ${cell('price', portfolioPrice(quote.price, type), NaN)}
@@ -15403,8 +15531,8 @@
                         ${cell('profit', portfolioMoney(row.profit), row.profit, 'position')}
                         ${cell('profit_rate', formatMarketPct(row.profitRate), row.profitRate, 'position')}
                         ${cell('day_profit', portfolioMoney(row.dayPnl), row.dayPnl, 'position')}
-                        ${edit('shares', '持有数量', shares)}
-                        ${edit('cost', '成本价', cost.toFixed(4))}
+                        ${edit('shares', '持有数量', shares, `<small>可卖 ${row.sellable}</small>`)}
+                        ${edit('cost', '摊薄成本价', cost.toFixed(4))}
                         <td data-column="position"><div class="portfolio-row-actions">
                             <button type="button" class="etf-btn-add btn-add-sm" data-code="${code}">加仓</button>
                             <button type="button" class="etf-btn-sub btn-sub-sm" data-code="${code}">减仓</button>
@@ -15429,8 +15557,9 @@
                 const prevClose = Number(info.prevClose) || 0;
                 const shares = Number(item.shares) || 0;
                 const cost = Number(item.cost) || 0;
-                const marketValue = price * shares;
-                const profit = (price - cost) * shares;
+                const marketValue = holdingMoneyCents(price * shares) / 100;
+                const basis = holdingBasisCents(item) / 100;
+                const profit = marketValue - basis;
                 const baseByKind = { five_day: ['5个交易日', info.fiveDayBaseDate, info.fiveDayBaseClose],
                     ten_day: ['10个交易日', info.tenDayBaseDate, info.tenDayBaseClose],
                     twenty_day: ['20个交易日', info.twentyDayBaseDate, info.twentyDayBaseClose] };
@@ -15451,17 +15580,17 @@
                     formula = `持仓市值 = 当前价 ¥${price.toFixed(4)} × 持有 ${shares} 份`;
                     result = `结果：¥${marketValue.toFixed(2)}`;
                 } else if (kind === 'profit') {
-                    formula = `盈亏 = （当前价 ¥${price.toFixed(4)} − 成本 ¥${cost.toFixed(4)}）× 持有 ${shares} 份`;
+                    formula = `持仓盈亏 = 持仓市值 ¥${marketValue.toFixed(2)} − 摊薄净成本 ¥${basis.toFixed(2)}（约 ¥${cost.toFixed(4)} / 份）`;
                     result = `结果：¥${profit.toFixed(2)}`;
                 } else if (kind === 'profit_rate') {
-                    formula = `盈亏率 = （当前价 ¥${price.toFixed(4)} − 成本 ¥${cost.toFixed(4)}）÷ 成本 × 100%`;
-                    result = cost ? `结果：${((price / cost - 1) * 100).toFixed(2)}%` : '成本价为零，无法计算。';
+                    formula = `盈亏率 = 持仓盈亏 ÷ 持仓净成本 × 100%`;
+                    result = basis > 0 ? `结果：${(profit / basis * 100).toFixed(2)}%` : '净成本大于零时显示盈亏率。';
                 } else if (kind === 'day_profit') {
                     const trade = buildETFTodayTradeAdjustments().get(code) || { buyShares: 0, buyAmount: 0, sellShares: 0, sellAmount: 0 };
                     const startShares = Math.max(0, shares - trade.buyShares + trade.sellShares);
                     const dayState = calculateETFAdjustedDayPnl(item, info, buildETFTodayTradeAdjustments());
-                    formula = `当日盈亏 = 当前持仓市值 + 今日卖出回笼 − 今日买入花费 − 日初持仓按昨收估值`;
-                    result = prevClose && price ? `结果：¥${Number(dayState.dayPnl || 0).toFixed(2)}；日初${startShares}份×昨收¥${prevClose.toFixed(4)}，当前${shares}份×现价¥${price.toFixed(4)}，今日买入¥${trade.buyAmount.toFixed(2)}，今日卖出¥${trade.sellAmount.toFixed(2)}` : '现价或昨收价暂不可用。';
+                    formula = `当日盈亏 = 当前持仓市值 + 今日卖出实收 − 今日买入实扣 − 日初持仓按昨收估值`;
+                    result = prevClose && price ? `结果：¥${Number(dayState.dayPnl || 0).toFixed(2)}；日初${startShares}份×昨收¥${prevClose.toFixed(4)}，当前${shares}份×现价¥${price.toFixed(4)}，今日买入实扣¥${trade.buyAmount.toFixed(2)}，今日卖出实收¥${trade.sellAmount.toFixed(2)}（含已登记交易费）` : '现价或昨收价暂不可用。';
                 } else if (kind === 'turnover') {
                     formula = '今日成交额来自公开实时行情字段。'; result = `结果：¥${Number(info.amount || 0).toFixed(2)}`;
                 } else {
