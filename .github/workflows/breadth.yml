@@ -1,0 +1,29 @@
+name: 沪深家数后台采集
+
+on:
+  schedule:
+    # Beijing time on weekdays, with one recovery trigger per session.
+    - cron: '23 1 * * 1-5'
+    - cron: '43 1 * * 1-5'
+    - cron: '53 4 * * 1-5'
+    - cron: '13 5 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: etf-market-breadth
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    steps:
+      - uses: actions/checkout@v4
+      - name: 按分钟保存公开沪深家数
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BREADTH_WINDOW: ${{ contains(fromJSON('["23 1 * * 1-5","43 1 * * 1-5"]'), github.event.schedule) && 'am' || github.event_name == 'schedule' && 'pm' || 'auto' }}
+        run: python3 .github/collect_breadth.py
