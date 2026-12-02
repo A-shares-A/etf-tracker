@@ -5828,9 +5828,10 @@
                 }
                 marketIntradayFetching = true;
                 try {
+                    const usable = payload => parseMarketIntradayTrends(payload).length > 0;
                     const [shResponse, szResponse] = await Promise.all([
-                        requestMarketJSON(buildMarketIntradayUrl('sh')),
-                        requestMarketJSON(buildMarketIntradayUrl('sz'))
+                        requestPopupMarketJSON(buildMarketIntradayUrl('sh'), usable),
+                        requestPopupMarketJSON(buildMarketIntradayUrl('sz'), usable)
                     ]);
                     const liveMap = {
                         sh: parseMarketIntradayTrends(shResponse),
@@ -11050,9 +11051,9 @@
                 return { ranges, zone, max: last.max, ticks: labels, time };
             }
 
-            function projectTradingPoints(axis, points) {
+            function projectTradingPoints(axis, points, samples = []) {
                 const slots = new Map();
-                for (const point of points) {
+                for (const point of points.concat(samples)) {
                     const at = chartPointTime(point);
                     const minute = Math.floor(at / SESSION_MINUTE_MS) * SESSION_MINUTE_MS;
                     const range = axis.ranges.find(item => minute >= item.start && minute <= item.end);
@@ -11138,6 +11139,7 @@
             const MARKET_HISTORY_KEY = 'etf_global_minute_v1:';
             const quoteChartCache = new Map();
             const quoteChartSamples = new Map();
+            const MARKET_SERIES_RETRY_MS = 8000;
             let trendChart = null;
             let activeQuoteChart = null;
 
@@ -11180,25 +11182,51 @@
                 const holdingQuote = activeFundHoldings?.quotes.get(instrument?.ticker);
                 if (holdingQuote) return holdingQuote;
                 const world = worldIndexState.rows[id];
-                if (world) return { ...world, change: world.move };
                 const commodity = globalMarket.quotes[id];
-                if (commodity) return { price: commodity.price, change: commodity.pct, open: commodity.open, at: commodity.time,
-                    received: commodity.received, source: '东方财富' };
+                if (commodity) return { ...commodity, change: commodity.pct, at: commodity.time, source: '东方财富' };
                 const indexCode = Object.keys(CASH_INDEX_QUOTE_IDS).find(code => CASH_INDEX_QUOTE_IDS[code] === id);
                 const code = id.split('.')[1];
                 const domestic = (indexCode && indexDataMap[indexCode]) || latestDataMap[code];
-                if (domestic?.price > 0) return { price: domestic.price, change: domestic.changePct, open: domestic.open, at: domestic.quoteAt, source: domestic.source };
-                return null;
+                if (domestic?.price > 0 && (!world || (domestic.quoteAt || 0) > (world.at || 0))) {
+                    return { price: domestic.price, change: domestic.changePct, open: domestic.open,
+                        at: domestic.quoteAt, source: domestic.source || '东方财富', cached: domestic.quoteCached };
+                }
+                return world ? { ...world, change: world.move } : null;
+            }
+
+            function marketChartQuoteTime(quote) {
+                if (!quote) return 0;
+                return quote.at || quote.time || (!quote.cached && quote.received ?
+                    quote.received - (quote.delaySeconds || 0) * 1000 : 0);
             }
 
             function appendPopupSample(id, quote) {
-                const timestamp = quote?.at || (quote?.received && quote.received - (quote.delaySeconds || 0) * 1000);
-                if (!Number.isFinite(quote?.price) || !timestamp) return;
+                const at = marketChartQuoteTime(quote);
+                if (!Number.isFinite(quote?.price) || !at || at > Date.now() + SESSION_MINUTE_MS) return;
+                const market = sessionForQuote(id);
+                const minute = Math.floor(at / SESSION_MINUTE_MS) * SESSION_MINUTE_MS;
+                if (!isQuoteMarketOpen(market, minute) && !isQuoteMarketOpen(market, minute - 1000)) return;
                 const points = quoteChartSamples.get(id) || [];
-                if (timestamp <= (points.at(-1)?.at || 0)) return;
-                points.push({ at: timestamp, time: eventClock.format(timestamp), value: quote.price });
-                if (points.length > 360) points.shift();
+                const last = points.at(-1);
+                if (last && (at < last.at || (last.minute === minute && last.value === quote.price))) return;
+                const { date } = quoteSessionClock('Asia/Shanghai', at);
+                const point = { at, minute, time: date + ' ' + sessionTimeLabel('Asia/Shanghai', at), value: quote.price };
+                if (last?.minute === minute) points[points.length - 1] = point;
+                else points.push(point);
+                if (points.length > 7500) points.shift();
                 quoteChartSamples.set(id, points);
+            }
+
+            function marketDailyChartPoints(id, points, quote) {
+                const at = marketChartQuoteTime(quote);
+                if (!points.length || !at || !Number.isFinite(quote?.price)) return points;
+                const market = sessionForQuote(id);
+                const [day] = recentChartSessions(market, 1, at);
+                if (!day || day < points.at(-1).time || day !== recentChartSessions(market, 1)[0]) return points;
+                const axis = tradingChartAxis(market, [day]);
+                if (!axis?.ranges.some(range => at >= range.start && at < range.end + SESSION_MINUTE_MS)) return points;
+                if (day === points.at(-1).time && Date.now() >= axis.ranges.at(-1).end + SESSION_MINUTE_MS) return points;
+                return [...(day === points.at(-1).time ? points.slice(0, -1) : points), { time: day, value: quote.price }];
             }
 
             const ETF_DETAIL_K_PERIODS = { '-1': ['day', 101], '-2': ['week', 102], '-3': ['month', 103] };
@@ -12252,21 +12280,24 @@
                 if (activeQuoteChart !== spec) return;
                 const { id, name, yieldChart, days } = spec;
                 const daily = yieldChart || days === -1;
-                const quote = quoteSnapshotForChart(id) || entry.quote;
-                if (!daily) appendPopupSample(id, quote);
-                const samples = quoteChartSamples.get(id) || [];
+                const shared = quoteSnapshotForChart(id);
+                const quote = !entry.quote || marketChartQuoteTime(shared) >= marketChartQuoteTime(entry.quote) ? shared : entry.quote;
                 const market = !daily ? sessionForQuote(id) : null;
-                const sampled = !daily && !entry.points.length && samples.length > 0;
-                const points = daily ? entry.points : addLiveChartPoint(sampled ? samples : entry.points, quote, 'value', market);
+                if (market) appendPopupSample(id, quote);
+                const samples = market ? quoteChartSamples.get(id) || [] : [];
+                const points = yieldChart ? treasuryChartPoints(id, entry.points) :
+                    daily ? marketDailyChartPoints(id, entry.points, quote) : entry.points;
                 const axis = market && tradingChartAxis(market, recentChartSessions(market, days));
-                const slots = axis ? projectTradingPoints(axis, points) : [];
+                const slots = axis ? projectTradingPoints(axis, points, samples) : [];
+                const sampled = axis && slots.some(slot => slot.point.minute !== undefined);
                 const latest = axis ? slots.at(-1)?.point : points.at(-1);
                 const subtitle = document.getElementById('etf-trend-subtitle');
                 const format = value => Number.isFinite(value) ? value.toLocaleString('zh-CN', { maximumFractionDigits: 4 }) + (yieldChart ? '%' : '') : '—';
                 document.getElementById('etf-trend-title').textContent = `${name} · ${yieldChart ? '收益率日线' : daily ? '日线走势' : '分时走势'}`;
-                const source = yieldChart ? '美国财政部 · 官方日频' : sampled ? `${quote?.source || '公开行情'} · 报价采样（本页接收）`
-                    : FUTURE_SYMBOLS[id] ? 'TradingView · 延迟行情' : daily ? '东方财富 · 公开日线' : '东方财富 · 公开分时';
-                const time = quote?.at ? eventClock.format(quote.at) : quote?.received ? '接收 ' + eventClock.format(quote.received) : quote?.date;
+                const source = yieldChart ? '美国财政部 · 官方日频' : FUTURE_SYMBOLS[id] ? 'TradingView · 延迟报价' :
+                    daily ? '东方财富 · 日线' : sampled && !entry.points.length ? `${quote?.source || '公开报价'} · 本页报价采样` : '东方财富 · 公开分时';
+                const time = quote?.at ? '报价 ' + etfDetailClock.format(quote.at) + '（北京）' :
+                    quote?.received && !quote.cached ? '采样 ' + etfDetailClock.format(marketChartQuoteTime(quote)) + '（北京）' : quote?.date;
                 const part = FUTURE_SYMBOLS[id] && quote?.delaySeconds ? ` · 约延迟 ${quote.delaySeconds / 60} 分钟` : '';
                 subtitle.textContent = source + part + (entry.cached || (entry.failed && !sampled && latest) ? ' · 上次数据' : '') +
                     (time ? ` · ${time}` : latest ? ` · 最新曲线点 ${latest.time}` : entry.failed ? ' · 暂无曲线数据' : ' · 正在读取…') +
@@ -12288,9 +12319,13 @@
                     return;
                 }
                 const color = quote?.change < 0 ? '#08734e' : quote?.change > 0 ? '#6d28d9' : '#52677e';
+                const chartData = [id, days, entry.points, samples.at(-1), daily ? latest?.time : axis?.ranges.at(-1)?.end,
+                    daily ? latest?.value : undefined, color];
+                if (trendChart && chartData.every((value, index) => Object.is(value, spec.chartData?.[index]))) return;
+                spec.chartData = chartData;
                 const visible = axis ? [] : compactTrendPoints(points, 0, points.length - 1);
                 const data = { labels: visible.map(point => point.time), datasets: [{ label: name,
-                    data: axis ? tradingLineData(slots, point => point.value, sampled ? 30 : 15) : visible.map(point => point.value),
+                    data: axis ? tradingLineData(slots, point => point.value) : visible.map(point => point.value),
                     borderColor: color, borderWidth: 1.6, pointRadius: (axis ? slots.length : visible.length) <= 2 ? 3 : 0 }] };
                 const options = { responsive: true, maintainAspectRatio: false, animation: false,
                     interaction: axis ? { mode: 'nearest', axis: 'x', intersect: false } : { mode: 'index', intersect: false },
@@ -12306,6 +12341,42 @@
                 } else trendChart = new Chart(document.getElementById('etf-trend-chart'), { type: 'line', data, options });
             }
 
+            async function refreshPopupMarketSnapshot(spec, entry, force) {
+                const { id } = spec;
+                const now = Date.now();
+                const shared = quoteSnapshotForChart(id);
+                const at = marketChartQuoteTime(shared);
+                if (shared?.price > 0 && !shared.cached && at && now - at <= 15000) return;
+                const interval = Math.max(quoteInterval([id]), shared || entry.quoteFailed ? MARKET_SERIES_RETRY_MS : 0);
+                if (entry.quoteBusy || (!force && now - (entry.quoteAttempt || 0) < interval - 50)) return;
+                entry.quoteBusy = true;
+                entry.quoteAttempt = now;
+                try {
+                    const params = new URLSearchParams({ secid: id, fields: 'f43,f46,f57,f86,f170', fltt: '2',
+                        ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
+                    const code = id.slice(id.indexOf('.') + 1).toUpperCase();
+                    const valid = payload => payload?.rc === 0 && String(payload.data?.f57).toUpperCase() === code &&
+                        marketNumber(payload.data.f43) > 0;
+                    const { data } = await requestPopupMarketJSON('https://push2.eastmoney.com/api/qt/stock/get?' + params, valid);
+                    const price = marketNumber(data.f43);
+                    const change = marketNumber(data.f170);
+                    const at = normalizeQuoteTime(data.f86);
+                    if (!entry.quote?.at || (at && at >= entry.quote.at)) {
+                        const received = entry.quote?.price === price && Object.is(entry.quote?.change, change) ? entry.quote.received : Date.now();
+                        entry.quote = { price, change, at, received, open: marketNumber(data.f46), source: '东方财富' };
+                        appendPopupSample(id, entry.quote);
+                    }
+                    entry.quoteFailed = false;
+                } catch {
+                    entry.quoteFailed = true;
+                } finally {
+                    entry.quoteBusy = false;
+                    if (activeQuoteChart === spec && entry === quoteChartCacheEntry(id, spec.days)) {
+                        renderQuoteTrend(spec, entry);
+                    }
+                }
+            }
+
             async function refreshQuoteTrend(force = false) {
                 const spec = activeQuoteChart;
                 if (!spec || document.hidden) return;
@@ -12317,9 +12388,10 @@
                 const { id, days, yieldChart } = spec;
                 const daily = yieldChart || days === -1;
                 const entry = quoteChartCacheEntry(id, days);
+                if (!yieldChart && !FUTURE_SYMBOLS[id]) void refreshPopupMarketSnapshot(spec, entry, force);
                 renderQuoteTrend(spec, entry);
                 if (FUTURE_SYMBOLS[id] || entry.busy) return;
-                const interval = daily ? 900000 : Math.max(quoteInterval([id]), entry.failed ? 8000 : 0);
+                const interval = daily ? (entry.failed ? 120000 : 900000) : marketSeriesInterval(id, entry.failed);
                 if (!force && Date.now() - entry.attempt < interval - 50) return;
                 entry.attempt = Date.now();
                 entry.busy = true;
@@ -12343,25 +12415,11 @@
                         points = await fetchMarketTrendPoints(id, days);
                     }
                     if (!points.length || entry.points.at(-1)?.time > points.at(-1).time) throw new Error('分时数据不可用');
-                    entry.points = points;
+                    if (!sameMarketSeries(entry.points, points)) entry.points = points;
                     entry.cached = entry.failed = false;
-                    if (days === 5) saveMinuteSeries(id, points);
+                    if (days === 5 && entry.points === points) saveMinuteSeries(id, points);
                 } catch (error) {
                     entry.failed = true;
-                    if (!daily && !quoteSnapshotForChart(id) && !entry.points.length) {
-                        try {
-                            const params = new URLSearchParams({ secid: id, fields: 'f43,f46,f57,f86,f169,f170', fltt: '2',
-                                ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
-                            const payload = await fetchJSONWithTimeout('https://push2.eastmoney.com/api/qt/stock/get?' + params, 3500);
-                            const data = payload?.data;
-                            if (payload?.rc === 0 && data?.f57 === id.slice(id.indexOf('.') + 1) && Number.isFinite(marketNumber(data.f43))) {
-                                const price = marketNumber(data.f43);
-                                const received = entry.quote?.price === price ? entry.quote.received : Date.now();
-                                entry.quote = { price, at: normalizeQuoteTime(data.f86), received, open: marketNumber(data.f46),
-                                    change: marketNumber(data.f170), source: '东方财富' };
-                            }
-                        } catch (error) {}
-                    }
                 } finally {
                     entry.busy = false;
                     if (activeQuoteChart?.id === id && activeQuoteChart.days === days) renderQuoteTrend(activeQuoteChart, entry);
@@ -13003,12 +13061,14 @@
                         if (quote) indexMap[idx.code] = { ...quote, name: idx.name, region: idx.region };
                     }
                     indexDataMap = indexMap;
+                    for (const id of Object.values(CASH_INDEX_QUOTE_IDS)) appendPopupSample(id, quoteSnapshotForChart(id));
                     marketTurnoverMap = {
                         sh: indexMap.sh000001?.amount || 0,
                         sz: indexMap.sz399001?.amount || 0
                     };
+                    const previousIntradayHistory = marketIntradayHistoryMap;
                     void fetchMarketIntradayHistory().then(historyMap => {
-                        if (historyMap?.sh?.length && historyMap?.sz?.length) {
+                        if (historyMap !== previousIntradayHistory && historyMap?.sh?.length && historyMap?.sz?.length) {
                             renderIndexPanel(indexDataMap, marketTurnoverMap, marketDailyHistoryMap, historyMap);
                         }
                     });
@@ -13509,7 +13569,7 @@
             const GLOBAL_QUOTE_ASSETS = [DOLLAR_INDEX, ...COMMODITY_CONTRACTS];
             const GLOBAL_MARKET_CACHE = 'etf_global_market_v1';
             const globalMarket = {
-                treasury: [], treasuryYears: new Map(), quotes: {}, selected: '101.GC00Y', trends: new Map(), daily: new Map(),
+                treasury: [], treasuryYears: new Map(), quotes: {}, selected: '101.GC00Y', daily: new Map(),
                 windows: new Map(), trendMode: 'minute', chart: null,
                 channels: { treasury: { attempt: null, pending: false } }
             };
@@ -13534,6 +13594,13 @@
                     return rates.some(Number.isFinite) ? { date, rates } : null;
                 }).filter(Boolean);
                 return uniqueMarketRows(rows, 'date').sort((a, b) => b.date.localeCompare(a.date));
+            }
+
+            function treasuryChartPoints(id, points) {
+                const index = Number(id.split('.')[1]);
+                const published = globalMarket.treasury.filter(row => Number.isFinite(row.rates[index]))
+                    .map(row => ({ time: row.date, value: row.rates[index] }));
+                return uniqueMarketRows([...points, ...published], 'time').sort((a, b) => a.time.localeCompare(b.time));
             }
 
             async function fetchTreasuryYieldYear(year) {
@@ -13624,7 +13691,9 @@
 
             function parseMarketMinuteTrend(payload, id) {
                 const data = payload?.data;
-                if (payload?.rc !== 0 || `${data?.market}.${data?.code}` !== id || !Array.isArray(data?.trends)) return [];
+                const [market, code] = id.split('.');
+                if (payload?.rc !== 0 || String(data?.code).toUpperCase() !== code.toUpperCase() ||
+                    (data.market != null && String(data.market) !== market) || !Array.isArray(data.trends)) return [];
                 const points = data.trends.map(row => {
                     const [rawTime, , value] = String(row).split(',');
                     const time = rawTime.replace(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}):\d{2}$/, '$1');
@@ -13636,8 +13705,29 @@
             async function fetchMarketTrendPoints(id, days = 1) {
                 const params = new URLSearchParams({ secid: id, ndays: String(days), iscr: '0', iscca: '0',
                     fields1: 'f1,f2,f3,f4,f5,f6,f7,f8', fields2: 'f51,f52,f53', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
-                const data = await requestMarketJSON('https://push2his.eastmoney.com/api/qt/stock/trends2/get?' + params);
-                return parseMarketMinuteTrend(data, id);
+                const url = 'https://push2his.eastmoney.com/api/qt/stock/trends2/get?' + params;
+                let points = [];
+                await requestPopupMarketJSON(url, data => {
+                    const parsed = parseMarketMinuteTrend(data, id);
+                    if (!parsed.length) return false;
+                    points = parsed;
+                    return true;
+                });
+                return points;
+            }
+
+            function marketSeriesInterval(id, failed) {
+                return Math.max(quoteInterval([id]), failed ? MARKET_SERIES_RETRY_MS : 5000);
+            }
+
+            function sameMarketSeries(a, b) {
+                return a.length === b.length && a.every((point, index) => point.time === b[index].time &&
+                    Object.is(point.value, b[index].value) && Object.is(point.move, b[index].move));
+            }
+
+            function globalTrendInView() {
+                const box = document.getElementById('etf-commodity-trend-title').getBoundingClientRect();
+                return box.bottom > 0 && box.top < window.innerHeight;
             }
 
             async function fetchGlobalDailyPoints(id, force = false) {
@@ -13650,16 +13740,20 @@
                     fields1: 'f1,f2,f3,f4,f5,f6', fields2: 'f51,f52,f53,f54,f55,f56,f57,f58,f59',
                     ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
                 entry.attempt = Date.now();
-                entry.promise = requestMarketJSON('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params).then(payload => {
+                entry.promise = requestPopupMarketJSON('https://push2his.eastmoney.com/api/qt/stock/kline/get?' + params, payload => {
                     const data = payload?.data;
-                    if (payload?.rc !== 0 || `${data?.market}.${data?.code}` !== id || !Array.isArray(data?.klines)) throw new Error('无日线数据');
+                    const [market, code] = id.split('.');
+                    return payload?.rc === 0 && String(data?.code).toUpperCase() === code.toUpperCase() &&
+                        (data.market == null || String(data.market) === market) && Array.isArray(data.klines) && data.klines.length > 0;
+                }).then(payload => {
+                    const data = payload.data;
                     const points = data.klines.map(row => {
                         const [time, , close, , , , , , change] = String(row).split(',');
                         return { time, value: marketNumber(close), move: marketNumber(change) };
                     }).filter(point => /^\d{4}-\d{2}-\d{2}$/.test(point.time) && Number.isFinite(point.value));
                     const sorted = uniqueMarketRows(points, 'time').sort((a, b) => a.time.localeCompare(b.time));
                     if (!sorted.length || entry.points.at(-1)?.time > sorted.at(-1).time) throw new Error('日线数据未更新');
-                    entry.points = sorted;
+                    if (!sameMarketSeries(entry.points, sorted)) entry.points = sorted;
                     entry.failed = false;
                 }).catch(() => { entry.failed = true; }).finally(() => { entry.promise = null; }).then(() => entry.points);
                 return entry.promise;
@@ -13668,9 +13762,11 @@
             function activeGlobalTrend() {
                 const asset = GLOBAL_QUOTE_ASSETS.find(item => item.id === globalMarket.selected);
                 const daily = globalMarket.trendMode === 'daily';
-                const state = (daily ? globalMarket.daily : globalMarket.trends).get(asset.id);
+                const state = daily ? globalMarket.daily.get(asset.id) : quoteChartCacheEntry(asset.id, 5);
                 const mode = globalMarket.trendMode;
-                const points = state?.points || [];
+                const history = state?.points || [];
+                const quote = quoteSnapshotForChart(asset.id);
+                const points = daily ? marketDailyChartPoints(asset.id, history, quote) : history;
                 const market = sessionForQuote(asset.id);
                 const rangePoints = daily ? points : recentChartSessions(market, mode === 'session' ? 1 : 5).map(time => ({ time }));
                 return { asset, market, daily, state, points, rangePoints, key: asset.id + '|' + mode };
@@ -13749,14 +13845,25 @@
                     input.title = rangePoints[index].time;
                 }
                 const visible = axis ? [] : compactTrendPoints(points, start, end);
-                const slots = axis ? projectTradingPoints(axis, addLiveChartPoint(points, globalMarket.quotes[asset.id], 'value', market)) : [];
+                const quote = quoteSnapshotForChart(asset.id);
+                if (axis) appendPopupSample(asset.id, quote);
+                const samples = axis ? quoteChartSamples.get(asset.id) || [] : [];
+                const slots = axis ? projectTradingPoints(axis, points, samples) : [];
                 const before = axis ? slots[0]?.point : visible[0];
                 const after = axis ? slots.at(-1)?.point : visible.at(-1);
                 const textRange = axis ? rangePoints[start].time + (start === end ? '' : ' 至 ' + rangePoints[end].time) + ' · ' + tradingTimeNote(market) :
                     `${before.time} → ${after.time}`;
+                const at = marketChartQuoteTime(quote);
+                const stamp = at ? etfDetailClock.format(at) + '（北京）' : '';
                 label.textContent = textRange + (after ? ` · ${after.value.toFixed(asset.digits)} ${asset.unit}` : ' · 等待本交易时段数据') +
-                    (state?.failed ? ' · 暂未刷新历史数据' : '');
+                    (after?.minute !== undefined ? ' · 东方财富报价采样' : '') +
+                    (stamp ? (quote?.at ? ' · 报价 ' : ' · 接收 ') + stamp : '') +
+                    (state?.failed ? ' · 历史数据更新暂缓' : '');
                 const color = after?.value < before?.value ? '#08734e' : after?.value > before?.value ? '#6d28d9' : '#345c95';
+                const chartData = [trend.key, state?.points, rangePoints[start]?.time, rangePoints[end]?.time,
+                    samples.at(-1), daily ? after?.value : undefined];
+                if (globalMarket.chart && chartData.every((value, index) => Object.is(value, globalMarket.chartData?.[index]))) return;
+                globalMarket.chartData = chartData;
                 const data = { labels: visible.map(point => point.time), datasets: [{ label: asset.name,
                     data: axis ? tradingLineData(slots, point => point.value) : visible.map(point => point.value),
                     borderColor: color, borderWidth: 1.6, pointRadius: axis && slots.length < 3 ? 2 : 0 }] };
@@ -13786,22 +13893,26 @@
                         (current.points !== previous || current.failed !== failed)) renderCommodityTrend();
                     return;
                 }
-                const state = globalMarket.trends.get(id) || { points: quoteChartCacheEntry(id, 5).points, attempt: null, pending: false, failed: false };
-                globalMarket.trends.set(id, state);
-                const interval = Math.max(quoteInterval([id]), state.failed ? 8000 : 0);
-                if (state.pending || (!force && state.attempt !== null && Date.now() - state.attempt < interval - 50)) return;
-                state.pending = true;
+                const state = quoteChartCacheEntry(id, 5);
+                const interval = marketSeriesInterval(id, state.failed);
+                if (state.busy || (!force && Date.now() - state.attempt < interval - 50)) {
+                    renderCommodityTrend();
+                    return;
+                }
+                state.busy = true;
                 state.attempt = Date.now();
                 try {
                     const points = await fetchMarketTrendPoints(id, 5);
                     if (!points.length || (state.points.length && points.at(-1).time < state.points.at(-1).time)) throw new Error('分时数据不可用');
-                    state.points = points;
-                    saveMinuteSeries(id, points);
-                    state.failed = false;
+                    if (!sameMarketSeries(state.points, points)) {
+                        state.points = points;
+                        saveMinuteSeries(id, points);
+                    }
+                    state.cached = state.failed = false;
                 } catch (error) {
                     state.failed = true;
                 } finally {
-                    state.pending = false;
+                    state.busy = false;
                     if (id === globalMarket.selected && globalMarket.trendMode !== 'daily') renderCommodityTrend();
                 }
             }
@@ -13897,7 +14008,8 @@
                         const rows = await fetchTreasuryYields();
                         if (globalMarket.treasury[0]?.date > rows[0].date) throw new Error('官方返回较早数据');
                         globalMarket.treasury = rows;
-                    renderUsMacro();
+                        if (activeQuoteChart?.yieldChart) void refreshQuoteTrend();
+                        renderUsMacro();
                         renderTreasuryYields();
                         updateTreasurySignalHistory();
                         renderMarketSignals();
@@ -13908,7 +14020,7 @@
                     }
                 });
                 void refreshWorldIndexes(force);
-                void refreshCommodityTrend(force);
+                if (force || globalTrendInView()) void refreshCommodityTrend(force);
                 void refreshMarketSignalHistory(force);
             }
 
@@ -14207,8 +14319,8 @@
                     const delaySeconds = future ? Number(/^delayed_streaming_(\d+)$/.exec(data.update_mode)?.[1]) || 0 : 0;
                     worldIndexState.rows[id] = { price, move, change, open, at, received, delaySeconds, source: future ? 'TradingView' : '东方财富' };
                     state.failed = false;
+                    appendPopupSample(id, worldIndexState.rows[id]);
                     if (future) {
-                        appendPopupSample(id, worldIndexState.rows[id]);
                         renderUSIndexFutureQuotes();
                         if (received !== old?.received) saveGlobalMarketCache();
                     } else renderWorldIndexes();
@@ -14233,8 +14345,8 @@
                 try {
                     const query = new URLSearchParams({ secids: GLOBAL_QUOTE_IDS.join(','),
                         fields: 'f2,f3,f4,f12,f13,f14,f15,f16,f17,f18,f124', fltt: '2', invt: '2', np: '1', ut: 'fa5fd1943c7b386f172d6893dbbd1d0c' });
-                    const response = await requestMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + query);
-                    if (response?.rc !== 0 || !response.data?.diff) throw new Error('行情暂不可用');
+                    const response = await requestPopupMarketJSON('https://push2.eastmoney.com/api/qt/ulist.np/get?' + query,
+                        payload => payload?.rc === 0 && Object.values(payload.data?.diff || {}).some(row => marketNumber(row?.f2) > 0));
                     const seen = new Set();
                     let changed = false;
                     for (const item of Object.values(response.data.diff)) {
@@ -14255,6 +14367,7 @@
                         if (JSON.stringify(previous) !== JSON.stringify(row)) {
                             if (commodity) globalMarket.quotes[id] = row;
                             else worldIndexState.rows[id] = row;
+                            appendPopupSample(id, quoteSnapshotForChart(id));
                             changed = true;
                         }
                     }
@@ -14269,7 +14382,7 @@
                     renderUSIndexFutureQuotes();
                     renderCommodityQuotes();
                     if (changed) {
-                        if (globalMarket.trendMode !== 'daily') renderCommodityTrend();
+                        if (globalTrendInView()) renderCommodityTrend();
                         sampleSignalQuotes(globalMarket.quotes);
                         renderMarketSignals();
                         saveGlobalMarketCache();
@@ -15184,9 +15297,10 @@
 
             function renderStockBreadthChart() {
                 if (document.getElementById('etf-stock-breadth-detail').hidden) return;
-                const days = Object.keys(stockBreadth.days).sort().reverse();
+                const currentDay = recentChartSessions('CN', 1)[0];
+                const days = [...new Set([...Object.keys(stockBreadth.days), currentDay].filter(Boolean))].sort().reverse();
                 const select = document.getElementById('etf-stock-breadth-day');
-                const selected = days.includes(stockBreadth.selected) ? stockBreadth.selected : days[0] || recentChartSessions('CN', 1)[0];
+                const selected = days.includes(stockBreadth.selected) ? stockBreadth.selected : days[0];
                 if (select.dataset.days !== days.join(',')) {
                     select.replaceChildren(...days.map(day => new Option(day, day)));
                     select.dataset.days = days.join(',');
@@ -15197,7 +15311,8 @@
                 const box = document.getElementById('etf-stock-breadth-chart');
                 const note = document.getElementById('etf-stock-breadth-chart-note');
                 document.getElementById('etf-stock-breadth-coverage').textContent =
-                    (points.length ? '已记录 ' + points.length + ' / 242 个盘中分钟' : '等待盘中数据') +
+                    (points.length ? '已记录 ' + points.length + ' / 242 个盘中分钟 · 曲线截至 ' +
+                        marketClock(points.at(-1).at) + '（北京）' : '等待该交易日的家数数据') +
                     (stockBreadth.publishedAt ? ' · 后台采集截至 ' + marketBoardStamp(stockBreadth.publishedAt) : '');
                 if (stockBreadth.chart && stockBreadth.chartDay === selected && stockBreadth.chartPoints === points) return;
                 const axis = selected && tradingChartAxis('CN', [selected]);
@@ -16168,8 +16283,7 @@
                 void refreshFundStockQuotes();
                 const fund = activeFundHoldings;
                 if (fund?.disclosureRetryAt && Date.now() >= fund.disclosureRetryAt) void refreshFundDisclosure(fund);
-                const trend = document.getElementById('etf-commodity-trend-title').getBoundingClientRect();
-                if (!activeQuoteChart && trend.bottom > 0 && trend.top < window.innerHeight) void refreshCommodityTrend();
+                if (globalTrendInView()) void refreshCommodityTrend();
             }, QUOTE_REFRESH_INTERVAL_MS);
 
             setInterval(() => refreshGlobalMarket(), 15000);
